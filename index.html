@@ -181,7 +181,7 @@ const svg = (k, s = 22, c = 'currentColor') => `<svg width="${s}" height="${s}" 
 /* ---------- spelgegevens ---------- */
 const S = { naam: '', ras: null, geluid: true, omX: false, omY: false, stats: { eten: 80, energie: 80, schoon: 80, blij: 80, gezond: 90 }, sterren: 0, trucs: {}, plek: 'asiel' };
 const STATS = [['eten', 'Eten', '#ff9f1c', 'bak'], ['energie', 'Energie', '#f2b705', 'bliksem'], ['schoon', 'Schoon', '#2f8fe8', 'drup'], ['blij', 'Blij', '#ff4f86', 'hart'], ['gezond', 'Gezond', '#22b86a', 'kruis']];
-const TRUCS = [['zit', 'Zit', 2.2], ['pootje', 'Pootje', 2.6], ['liggen', 'Lig', 2.4], ['rol', 'Rol om', 3.2], ['draai', 'Draai', 1.6], ['spring', 'Spring', 1.3], ['opzitten', 'Opzitten', 2.4], ['blaf', 'Blaf', 1.2], ['dood', 'Dood spelen', 2.6]];
+const TRUCS = [['zit', 'Zit', 2.2], ['pootje', 'Pootje', 2.6], ['liggen', 'Lig', 2.4], ['rol', 'Rol om', 3.8], ['draai', 'Draai', 1.6], ['spring', 'Spring', 1.3], ['opzitten', 'Opzitten', 2.4], ['blaf', 'Blaf', 1.2], ['dood', 'Dood spelen', 2.6]];
 const PLEKKEN = [['thuis', 'Thuis', 'huis'], ['park', 'Park', 'boom'], ['speeltuin', 'Speeltuin', 'vlag'], ['dierenarts', 'Dierenarts', 'kruis'], ['asiel', 'Asiel', 'asiel']];
 const N = () => S.naam || 'je hond';
 const add = (k, v) => { S.stats[k] = Math.max(0, Math.min(100, S.stats[k] + v)); };
@@ -265,21 +265,22 @@ function maakHond(o) {
   const donker = o.zadel ? M(o.zadel, { roughness: 0.6, bumpMap: TEX.haar, bumpScale: 0.004 }) : null;
   const root = new THREE.Group(), inner = new THREE.Group(); inner.position.y = 0.55; root.add(inner);
   const vlek = [];
+  const nek = new THREE.Group(); inner.add(nek);
   // lijf
   if (o.trui) {
     inner.add(bol(1, trui, 0, 0.28, 0.02, 0.34, 0.32, 0.5));
     { const t = mesh(new THREE.TorusGeometry(0.235, 0.032, 10, 32), trui, 0, 0.28, -0.36); t.scale.y = 0.95; inner.add(t); }
     kr(inner, 0, 0.3, -0.44, 0.27, 0.25, 0.14, 90, 0.06);
-    const col = new THREE.Group(); col.position.set(0, 0.52, 0.37); col.rotation.x = 0.3; col.add(mesh(new THREE.CylinderGeometry(0.155, 0.2, 0.22, 28, 1, true), M('#f7f5ef', { roughness: 0.95, bumpMap: TEX.brei, bumpScale: 0.025, side: THREE.DoubleSide }))); const rol = mesh(new THREE.TorusGeometry(0.16, 0.04, 10, 28), trui, 0, 0.11, 0); rol.rotation.x = Math.PI / 2; col.add(rol); inner.add(col);
+    const col = new THREE.Group(); col.position.set(0, 0.52, 0.37); col.rotation.x = 0.3; col.add(mesh(new THREE.CylinderGeometry(0.155, 0.2, 0.22, 28, 1, true), M('#f7f5ef', { roughness: 0.95, bumpMap: TEX.brei, bumpScale: 0.025, side: THREE.DoubleSide }))); const rol = mesh(new THREE.TorusGeometry(0.16, 0.04, 10, 28), trui, 0, 0.11, 0); rol.rotation.x = Math.PI / 2; col.add(rol); nek.add(col);
   } else {
     const lang = krulig ? 0.46 : 0.55;
     inner.add(bol(1, vacht, 0, 0.28, -0.02, krulig ? 0.3 : 0.26, krulig ? 0.28 : 0.25, lang)); if (!krulig) inner.add(bol(1, vacht, 0, 0.3, 0.3, 0.23, 0.25, 0.2)); kr(inner, 0, 0.28, -0.02, 0.3, 0.28, lang, 200, 0.06);
     if (donker) inner.add(bol(1, donker, 0, 0.36, -0.1, 0.29, 0.22, 0.45));
-    if (o.halsband) { const h = mesh(new THREE.TorusGeometry(0.142, 0.024, 8, 28), o.halsband, 0, 0.6, 0.385); h.rotation.x = Math.PI / 2 - 0.3; inner.add(h); h.add(bol(1, M('#ffd23f', { metalness: 0.7, roughness: 0.3 }), 0, 0.15, -0.03, 0.035, 0.012, 0.035)); }
+    if (o.halsband) { const h = mesh(new THREE.TorusGeometry(0.142, 0.024, 8, 28), o.halsband, 0, 0.6, 0.385); h.rotation.x = Math.PI / 2 - 0.3; nek.add(h); h.add(bol(1, M('#ffd23f', { metalness: 0.7, roughness: 0.3 }), 0, 0.15, -0.03, 0.035, 0.012, 0.035)); }
   }
   for (let i = 0; i < 8; i++) { const a = rnd(0, 6.28), b = rnd(0, 1.2); const v = bol(0.06, '#7a5230', Math.cos(a) * 0.32 * Math.cos(b), 0.28 + Math.sin(b) * 0.3, Math.sin(a) * 0.44 * Math.cos(b), 1, 0.45, 1); v.visible = false; inner.add(v); vlek.push(v); }
   // nek en hoofd
-  inner.add(bol(1, vacht, 0, 0.55, 0.38, 0.14, 0.2, 0.14));
+  nek.add(bol(1, vacht, 0, 0.55, 0.38, 0.14, 0.2, 0.14));
   const head = new THREE.Group(); head.position.set(0, 0.82, 0.5); inner.add(head);
   head.add(krulig ? bol(0.22, vacht) : bol(1, vacht, 0, 0.01, -0.01, 0.18, 0.18, 0.21)); kr(head, 0, 0.04, -0.02, 0.23, 0.23, 0.22, 150, 0.055, -0.35);
   const L = o.snuit || 1, snuitVoor = 0.17 + 0.18 * L;
@@ -323,7 +324,7 @@ function maakHond(o) {
   else { tail.add(bol(1, vacht, 0, 0.08, -0.02, 0.04, 0.1, 0.04)); tail.add(bol(0.1, vacht, 0, 0.22, -0.04)); kr(tail, 0, 0.22, -0.04, 0.1, 0.1, 0.1, 40, 0.04); }
   inner.add(tail);
   root.scale.setScalar(o.scale || 1);
-  return { root, inner, head, legs, tail, eyes, mouth, tong, vlek };
+  return { root, inner, head, legs, tail, eyes, mouth, tong, vlek, nek };
 }
 let D = null;
 function zetHond(id) {
@@ -570,12 +571,15 @@ function pose(dt, t) {
       case 'liggen': P.iy = -0.4 * e; P.L = [-1.45 * e, -1.45 * e, -1.35 * e, -1.35 * e]; break;
       case 'slapen': P.iy = -0.4 * e; P.L = [-1.45 * e, -1.45 * e, -1.35 * e, -1.35 * e]; P.hrx = 0.45 * e; P.hry = 0; P.eye = 0.12; P.tw = 0.5; P.ta = 0.1; break;
       case 'rol': {
-        const liggen = sm(p / 0.16) * (1 - sm((p - 0.86) / 0.14)), q = sm((p - 0.2) / 0.62), th = q * Math.PI * 2, h = 0.28;
-        const rug = Math.sin(th / 2) ** 2, w = Math.sin(t * 13) * 0.35 * rug;
+        const liggen = sm(p / 0.15) * (1 - sm((p - 0.85) / 0.15));
+        const opRug = sm((p - 0.4) / 0.04) * (1 - sm((p - 0.62) / 0.04));
+        const th = Math.PI * sm((p - 0.17) / 0.23) + Math.PI * sm((p - 0.64) / 0.2) + Math.sin(t * 5) * 0.22 * opRug, h = 0.28;
+        const rug = Math.sin(th / 2) ** 2, w = Math.sin(t * 12) * 0.28 * rug;
         P.irz = th; P.vast = { x: h * Math.sin(th), y: -0.4 * liggen + (h - h * Math.cos(th)) * 0.92 };
+        P.kop = rug;
         const F = [-1.45, -1.45, -1.3, -1.3].map(v => v * liggen);
-        P.L = F.map((v, i) => v * (1 - rug) + rug * ((i < 2 ? -0.35 : 0.35) + (i % 2 ? w : -w)));
-        P.hrx = -0.35 * rug; P.hry = Math.sin(t * 3) * 0.3 * rug; P.tong = rug > 0.4; P.eye = rug > 0.6 ? 0.5 : 1; P.tw = 20; P.ta = 0.6;
+        P.L = F.map((v, i) => v * (1 - rug) + rug * ((i < 2 ? -1.1 : -0.75) + (i % 2 ? w : -w)));
+        P.hrx = -0.55 * rug; P.hry = Math.sin(t * 2.5) * 0.35 * rug; P.tong = rug > 0.4; P.eye = rug > 0.6 ? 0.45 : 1; P.tw = 20; P.ta = 0.6;
         break;
       }
       case 'draai': { P.iry = sm(p) * Math.PI * 2; const sw = Math.sin(t * 14) * 0.6; P.L = [sw, -sw, -sw, sw]; P.tw = 16; break; }
@@ -599,6 +603,7 @@ function pose(dt, t) {
   for (const n of ['iy', 'irx', 'hrx', 'hry', 'hrz', 'eye', 'ta']) cur[n] += (P[n] - cur[n]) * k;
   for (let i = 0; i < 4; i++) { cur.L[i] += (P.L[i] - cur.L[i]) * k; D.legs[i].rotation.x = cur.L[i]; }
   D.inner.position.y = 0.55 + cur.iy; D.inner.rotation.set(cur.irx, P.iry, P.irz);
+  const kop = P.kop || 0; D.head.position.set(0, 0.82 - 0.44 * kop, 0.5 + 0.2 * kop); D.nek.position.set(0, -0.26 * kop, 0.1 * kop);
   if (P.vast) { cur.iy = P.vast.y; D.inner.position.set(P.vast.x, 0.55 + P.vast.y, 0); } else D.inner.position.x = 0;
   D.head.rotation.set(cur.hrx, cur.hry, cur.hrz);
   const blink = (t % 4) < 0.12 ? 0.1 : 1;
@@ -945,7 +950,7 @@ const AUTO = {
     [1, async ok => { await autoPlay('krabben', 1.6); }],
     [1, async ok => { SND.yip(); await autoPlay('jaag', 2.2); }],
     [1, async ok => { await kijkCam(); if (ok()) { SND.yip(); await autoPlay('buig', 1.5); } }],
-    [1, async ok => { await autoPlay('rol', 3.2); }],
+    [1, async ok => { await autoPlay('rol', 3.8); }],
     [1, async ok => { await kijkCam(); if (ok()) await autoPlay('zit', rnd(2, 4)); }]
   ],
   park: [
@@ -953,7 +958,7 @@ const AUTO = {
     [3, async ok => { const [x, z] = spots.bloemen[Math.floor(Math.random() * spots.bloemen.length)] || [2, -2]; await loop({ x: x - 0.55, z: z - 0.55 }); if (!ok()) return; await kijk(x, z); SND.snuif(); await autoPlay('snuffel', 2.2); }],
     [2, zoomies],
     [1, async ok => { await loop({ x: 2.3, z: 2.5 }); if (!ok()) return; await kijk(5, 2.5); SND.slurp(1.5); await autoPlay('eten', 1.8); add('eten', 3); }],
-    [1, async ok => { await autoPlay('rol', 3.2); add('schoon', -3); add('blij', 2); }],
+    [1, async ok => { await autoPlay('rol', 3.8); add('schoon', -3); add('blij', 2); }],
     [1, async ok => { targetYaw += rnd(-2, 2); await wacht(0.4); SND.blaf(2); await autoPlay('blaf', 1.2); }],
     [1, async ok => { await autoPlay('liggen', rnd(3, 5)); }]
   ],
