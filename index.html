@@ -308,7 +308,9 @@ function maakHond(o) {
     const rand = mesh(new THREE.TorusGeometry(0.235, 0.04, 10, 32), trui, 0, -0.04, 0); rand.rotation.x = Math.PI / 2; pet.add(rand);
     pet.add(bol(0.045, trui, 0, 0.14, 0)); head.add(pet);
   }
-  const mouth = new THREE.Object3D(); mouth.position.set(0, -0.15, snuitVoor - 0.05); head.add(mouth);
+  const kaak = new THREE.Group(); kaak.position.set(0, -0.125, 0.12); head.add(kaak);
+  kaak.add(bol(1, vacht, 0, -0.012, snuitVoor * 0.42, 0.072, 0.028, snuitVoor * 0.42)); kaak.add(bol(1, M('#b0505e', { roughness: 0.6 }), 0, 0.012, snuitVoor * 0.42, 0.055, 0.012, snuitVoor * 0.36));
+  const mouth = new THREE.Object3D(); mouth.position.set(0, -0.19, snuitVoor + 0.01); head.add(mouth);
   const tong = bol(1, M('#ff7f8f', { roughness: 0.5 }), 0, -0.13, snuitVoor - 0.07, 0.045, 0.015, 0.07); tong.visible = false; head.add(tong);
   // poten
   const legs = [[-0.17, 0.3, 1], [0.17, 0.3, 1], [-0.17, -0.32, 0], [0.17, -0.32, 0]].map(([x, z, voor]) => {
@@ -324,7 +326,7 @@ function maakHond(o) {
   else { tail.add(bol(1, vacht, 0, 0.08, -0.02, 0.04, 0.1, 0.04)); tail.add(bol(0.1, vacht, 0, 0.22, -0.04)); kr(tail, 0, 0.22, -0.04, 0.1, 0.1, 0.1, 40, 0.04); }
   inner.add(tail);
   root.scale.setScalar(o.scale || 1);
-  return { root, inner, head, legs, tail, eyes, mouth, tong, vlek, nek };
+  return { root, inner, head, legs, tail, eyes, mouth, tong, vlek, nek, kaak };
 }
 let D = null;
 function zetHond(id) {
@@ -535,7 +537,7 @@ function puff(soort, n) {
 const bal = bol(0.13, M('#c8f03c', { roughness: 0.7, bumpMap: TEX.krul, bumpScale: 0.01 })); bal.visible = false; scene.add(bal);
 
 /* ---------- beweging ---------- */
-let mover = null, anim = null, targetYaw = 0, carry = false, rennen = false, slaapt = false, samen = false, idle = 0;
+let vast = null, mover = null, anim = null, targetYaw = 0, carry = false, rennen = false, slaapt = false, samen = false, idle = 0;
 const tweens = [];
 const tween = (dur, fn) => new Promise(res => tweens.push({ t: 0, dur, fn, res }));
 const wacht = s => tween(s, () => {});
@@ -565,6 +567,7 @@ function pose(dt, t) {
     const a = anim, p = a.t / a.dur, e = Math.max(0, Math.min(1, a.t / 0.25, (a.dur - a.t) / 0.25));
     const zit = () => { P.irx = -0.5 * e; P.iy = -0.14 * e; P.L = [0.5 * e, 0.5 * e, -1.2 * e, -1.2 * e]; P.hrx = 0.25 * e; };
     switch (a.name) {
+      case 'bukken': P.irx = 0.42 * e; P.iy = -0.1 * e; P.hrx = 1.0 * e; P.hry = 0; P.L = [0.55 * e, 0.55 * e, -0.25 * e, -0.25 * e]; P.tw = 14; P.kaak = 0.55; break;
       case 'eten': P.irx = 0.3 * e; P.hrx = 0.7 * e + Math.sin(t * 14) * 0.08 * e; P.L = [0.3 * e, 0.3 * e, 0, 0]; P.tw = 10; break;
       case 'zit': case 'controle': zit(); break;
       case 'pootje': zit(); if (p > 0.25 && p < 0.85) P.L[1] = -1.3 + Math.sin(t * 10) * 0.2; break;
@@ -609,7 +612,8 @@ function pose(dt, t) {
   const blink = (t % 4) < 0.12 ? 0.1 : 1;
   D.eyes.forEach(e => e.scale.y = Math.min(cur.eye, blink));
   D.tail.rotation.set(-0.3, Math.sin(t * P.tw) * cur.ta, 0);
-  D.tong.visible = P.tong;
+  D.tong.visible = P.tong && !vast;
+  cur.kaak = (cur.kaak || 0) + ((P.kaak !== undefined ? P.kaak : vast ? 0.42 : P.tong ? 0.28 : 0.04) - (cur.kaak || 0)) * k; D.kaak.rotation.x = cur.kaak;
   D.vlek.forEach(v => v.visible = S.stats.schoon < 35);
 }
 
@@ -725,7 +729,7 @@ async function doe(fn) {
   if (busy) { msg('Even wachten...'); return; }
   busy = true; autoId++; rennen = false; slaapt = false; $('dock').classList.add('wacht');
   try { await fn(); } catch (e) { console.error(e); }
-  anim = null; rennen = false; carry = false; busy = false; idle = 0; $('dock').classList.remove('wacht'); teken();
+  anim = null; rennen = false; carry = false; laatVallen(); busy = false; idle = 0; $('dock').classList.remove('wacht'); teken();
 }
 function kan() {
   if (S.stats.energie < 12) { msg(N() + ' is te moe. Laat hem eerst slapen.'); SND.geeuw(); return false; }
@@ -733,6 +737,24 @@ function kan() {
   return true;
 }
 const plons = () => { puff('druppel', 18); SND.plons(); };
+const V2 = new THREE.Vector3();
+const straalVan = o => o === bal ? 0.13 : 0.16;
+function laatVallen() { if (!vast) return; const o = vast; vast = null; o.position.y = straalVan(o); }
+const reik = () => 0.74 * D.root.scale.x;
+async function pakOp(o) {
+  const van = o.position.clone(), pr = play('bukken', 0.6);
+  await tween(0.6, q => { if (q > 0.42) { D.mouth.getWorldPosition(V2); o.position.lerpVectors(van, V2, sm((q - 0.42) / 0.4)); } });
+  SND.hap(); vast = o; await pr;
+}
+async function legNeer(o) {
+  const pr = play('bukken', 0.6); let los = null, w = 0;
+  await tween(0.6, q => {
+    if (q < 0.5) return;
+    if (!los) { vast = null; los = o.position.clone(); const y = targetYaw; w = y; }
+    const k = sm((q - 0.5) / 0.5); o.position.set(los.x + Math.sin(w) * 0.25 * k, los.y + (straalVan(o) - los.y) * k * k, los.z + Math.cos(w) * 0.25 * k);
+  });
+  SND.tik(0.15); await pr;
+}
 async function knuffel() { await kijkCam(); SND.yip(); await play('knuffel', 1.8); emote('hart'); emote('hart'); add('blij', 10); msg(N() + ' vindt dat heerlijk!'); }
 async function opTafel() { await loop({ x: 0, z: -0.2 }); await kijk(0, -1.5); await moveTo({ x: 0, z: -1.5, y: 1.08, jump: 0.7 }, 2); await kijkCam(); }
 async function vanTafel() { await moveTo({ x: 0, z: 0.4, jump: 0.6 }, 2); await kijkCam(); }
@@ -776,9 +798,9 @@ const ACT = {
       })();
       SND.blaf(1);
       const dx = eind.x - D.root.position.x, dz = eind.z - D.root.position.z, l = Math.hypot(dx, dz) || 1;
-      await loop({ x: eind.x - dx / l * 0.4, z: eind.z - dz / l * 0.4 }, 5); await stuit; await kijk(eind.x, eind.z); SND.hap(); carry = true; await play('blij', 0.4);
+      await loop({ x: eind.x - dx / l * reik(), z: eind.z - dz / l * reik() }, 5); await stuit; await kijk(eind.x, eind.z); await pakOp(bal); await play('blij', 0.4);
       await loop({ x: 0.3, z: 2.6 }, 4.2); await kijkCam();
-      carry = false; bal.position.set(D.root.position.x, 0.13, D.root.position.z + 0.55); SND.yip();
+      await legNeer(bal); SND.yip();
       await play('blij', 1.2); emote('hart'); add('blij', 12); add('energie', -6); add('schoon', -3); add('eten', -2); msg('Goed gebracht, ' + N() + '! Nog een keer?');
     }],
     ['Wandeling', 'poot', '#c47a3a', async () => {
@@ -905,7 +927,7 @@ async function go(k, eerste) {
   scene.background = new THREE.Color(P.bg); scene.fog = P.dichtbij ? null : new THREE.Fog(P.bg, 30, 110);
   hemi.color.set(P.dichtbij ? 0xfff4e6 : 0xffffff); hemi.groundColor.set(P.dichtbij ? 0xb8a080 : 0x7ea860);
   ctl.maxDistance = P.dichtbij ? 9 : 15; ctl.minAzimuthAngle = P.dichtbij ? -0.75 : -Infinity; ctl.maxAzimuthAngle = P.dichtbij ? 0.75 : Infinity;
-  S.plek = k; mover = null; anim = null; autoId++; rennen = false; slaapt = false; bal.visible = false; carry = false; mikRing.visible = false;
+  S.plek = k; mover = null; anim = null; autoId++; rennen = false; slaapt = false; laatVallen(); bal.visible = false; carry = false; mikRing.visible = false;
   D.root.visible = k !== 'asiel';
   const [x, z] = START[k]; D.root.position.set(x, 0, z); D.root.rotation.y = 0; targetYaw = 0;
   const smal = stage.clientWidth < 700;
@@ -942,6 +964,15 @@ const autoPlay = (n, d) => { const pr = play(n, d); anim.auto = true; return pr;
 async function zoomies(ok) { rennen = true; SND.yip(); for (let i = 0; i < 5 && ok(); i++) await loop(rndPunt(), 4.6); rennen = false; if (ok()) { SND.hijg(); await autoPlay('blij', 1); } add('blij', 3); add('energie', -2); }
 async function speelbal(ok) {
   const b = spots.speelbal;
+  if (Math.random() < 0.55) {
+    const dx = D.root.position.x - b.position.x, dz = D.root.position.z - b.position.z, l = Math.hypot(dx, dz) || 1;
+    await loop({ x: b.position.x + dx / l * reik(), z: b.position.z + dz / l * reik() }, 2.8); if (!ok()) return;
+    await kijk(b.position.x, b.position.z); if (!ok()) return;
+    await pakOp(b); if (!ok()) return; SND.yip(); await autoPlay('blij', 0.6); if (!ok()) return;
+    await loop(rndPunt(), 2.6); if (!ok()) return;
+    if (Math.random() < 0.5) { await kijkCam(); if (!ok()) return; }
+    await legNeer(b); add('blij', 4); return;
+  }
   for (let i = 0; i < 3 && ok(); i++) {
     const dx = D.root.position.x - b.position.x, dz = D.root.position.z - b.position.z, l = Math.hypot(dx, dz) || 1;
     await loop({ x: b.position.x + dx / l * 0.5, z: b.position.z + dz / l * 0.5 }, 3.2); if (!ok()) return;
@@ -1159,7 +1190,7 @@ function stap(dt, t) {
     if (anim) { anim.t += dt; if (anim.t >= anim.dur) { const r = anim.res; anim = null; r(); } }
     D.root.rotation.y = lerpAng(D.root.rotation.y, targetYaw, 1 - Math.exp(-dt * 10));
     pose(dt, t);
-    if (carry) D.mouth.getWorldPosition(bal.position);
+    if (vast) D.mouth.getWorldPosition(vast.position);
     if (mikRing.visible) mikRing.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
 
     if (S.plek === 'speeltuin' && !samen) {
