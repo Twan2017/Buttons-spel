@@ -1,5 +1,5 @@
 // Bewaart het spel zodat het ook zonder internet start.
-const CACHE = 'hondenleven-v4';
+const CACHE = 'hondenleven-v5';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',

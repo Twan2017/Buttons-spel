@@ -708,6 +708,7 @@ const SND = {
   spat() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 6; i++) ruis(t + i * 0.12, 0.1, 0.12, 'bandpass', 3000, 1500, 1); },
   bubbel() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 4; i++) osc('sine', rnd(500, 1200), rnd(1500, 2500), t + i * 0.07 + rnd(0, 0.05), 0.06, 0.06); },
   swoesh() { if (!aan()) return; const t = AC.currentTime; ruis(t, 0.35, 0.25, 'bandpass', 500, 2600, 2); },
+  tik(v = 0.3) { if (!aan()) return; const t = AC.currentTime; osc('sine', 190, 85, t, 0.09, v); ruis(t, 0.03, v * 0.4, 'bandpass', 1200, 800, 1); },
   stuiter() { if (!aan()) return; const t = AC.currentTime; [0, 0.28, 0.48].forEach((d, i) => osc('sine', 180, 90, t + d, 0.08, 0.3 / (i + 1))); },
   ding() { if (!aan()) return; const t = AC.currentTime; [1047, 1319, 1568].forEach((f, i) => osc('sine', f, f, t + i * 0.08, 0.5, 0.1)); },
   oei() { if (!aan()) return; const t = AC.currentTime; osc('triangle', 500, 300, t, 0.25, 0.1); osc('triangle', 380, 220, t + 0.22, 0.3, 0.08); },
@@ -763,10 +764,19 @@ const ACT = {
       const st = cam.position.clone().lerp(D.root.position, 0.35); st.y = 1.5;
       bal.visible = true; bal.position.copy(st); SND.swoesh();
       const hoog = 1.5 + Math.hypot(p.x - st.x, p.z - st.z) * 0.25;
-      await tween(0.95, q => bal.position.set(st.x + (p.x - st.x) * q, st.y * (1 - q) + 0.13 * q + Math.sin(Math.PI * q) * hoog, st.z + (p.z - st.z) * q));
-      SND.stuiter(); SND.blaf(1);
-      const dx = p.x - D.root.position.x, dz = p.z - D.root.position.z, l = Math.hypot(dx, dz) || 1;
-      await loop({ x: p.x - dx / l * 0.4, z: p.z - dz / l * 0.4 }, 5); await kijk(p.x, p.z); SND.hap(); carry = true; await play('blij', 0.4);
+      await tween(0.95, q => { bal.position.set(st.x + (p.x - st.x) * q, st.y * (1 - q) + 0.13 * q + Math.sin(Math.PI * q) * hoog, st.z + (p.z - st.z) * q); bal.rotation.x += 0.15; });
+      // stuiteren en uitrollen
+      const rl = Math.hypot(p.x - st.x, p.z - st.z) || 1, rx = (p.x - st.x) / rl, rz = (p.z - st.z) / rl;
+      const sprongen = []; let pos = { x: p.x, z: p.z }, h = Math.min(1.2, hoog * 0.32), afst = 1.3;
+      for (let k = 0; k < 3; k++) { const naar = duwUit({ x: pos.x + rx * afst, z: pos.z + rz * afst }); sprongen.push({ van: pos, naar, h, dur: 0.22 + h * 0.35, v: 0.32 * (1 - k * 0.3) }); pos = naar; h *= 0.45; afst *= 0.55; }
+      const eind = duwUit({ x: pos.x + rx * 0.7, z: pos.z + rz * 0.7 });
+      const stuit = (async () => {
+        for (const sp of sprongen) { SND.tik(sp.v); await tween(sp.dur, q => { bal.position.set(sp.van.x + (sp.naar.x - sp.van.x) * q, 0.13 + Math.sin(Math.PI * q) * sp.h, sp.van.z + (sp.naar.z - sp.van.z) * q); bal.rotation.x += 0.18; }); }
+        SND.tik(0.06); await tween(0.6, q => { const e = 1 - (1 - q) * (1 - q); bal.position.set(pos.x + (eind.x - pos.x) * e, 0.13, pos.z + (eind.z - pos.z) * e); bal.rotation.x += 0.12 * (1 - q); });
+      })();
+      SND.blaf(1);
+      const dx = eind.x - D.root.position.x, dz = eind.z - D.root.position.z, l = Math.hypot(dx, dz) || 1;
+      await loop({ x: eind.x - dx / l * 0.4, z: eind.z - dz / l * 0.4 }, 5); await stuit; await kijk(eind.x, eind.z); SND.hap(); carry = true; await play('blij', 0.4);
       await loop({ x: 0.3, z: 2.6 }, 4.2); await kijkCam();
       carry = false; bal.position.set(D.root.position.x, 0.13, D.root.position.z + 0.55); SND.yip();
       await play('blij', 1.2); emote('hart'); add('blij', 12); add('energie', -6); add('schoon', -3); add('eten', -2); msg('Goed gebracht, ' + N() + '! Nog een keer?');
