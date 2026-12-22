@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#d99a5b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hondenleven">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Hondenleven</title>
+<meta name="claude:search" content="Een 3D-spel waarin je in het dierenasiel een hond kiest om te adopteren (een poedel met trui en pet, een labrador, een dalmatiër, een herder of een westie) en hem daarna verzorgt: voeren, drinken, wassen in bad, borstelen, slapen en knuffelen. Ga met hem naar het park om een bal te gooien en in de vijver te zwemmen, naar de hondenspeeltuin voor een parcours met hindernissen, tunnel en slalom, en naar de dierenarts. Leer hem trucjes zoals zitten, pootje geven, rollen en opzitten. Een virtueel huisdier zoals een tamagotchi, maar in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--card:light-dark(#ffffffeb,#14212be6);--ink:light-dark(#1d2b36,#eef5fa);--sub:light-dark(#5d6f7c,#9fb3c2);--soft:light-dark(#eef3f7,#223543);--acc:#ff6b57;--fur:#d99a5b;--blue:#2f8fe8;--line:light-dark(#00000014,#ffffff1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#cfe9ff;color:var(--ink);font:16px/1.4 Nunito,system-ui,sans-serif;overflow:hidden}
+button{font:800 14px/1.1 Nunito,system-ui,sans-serif;border:0;cursor:pointer;color:var(--ink);background:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+svg{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;overflow:hidden}
+#c{display:block;width:100%;height:100%;touch-action:none}
+.card{position:absolute;background:var(--card);border-radius:20px;box-shadow:0 10px 30px #0b1d2c26,0 1px 0 #ffffff inset;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#profiel{left:16px;top:16px;display:flex;gap:10px;align-items:center;padding:10px 12px 10px 10px;width:390px}
+.avatar{width:56px;height:56px;border-radius:16px;background:linear-gradient(160deg,#f2c08c,#d99a5b);display:grid;place-items:center;flex:none}
+#naam{font:900 24px/1.1 Nunito,system-ui,sans-serif;border:0;background:transparent;color:var(--ink);width:100%;padding:0;border-radius:6px}
+.lvl{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-size:13px;font-weight:800;color:var(--sub);margin-top:2px}
+.xp{height:8px;border-radius:5px;background:var(--soft);margin-top:5px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffc83d,#ff9f1c);border-radius:5px;transition:width .5s}
+#stats{right:16px;top:16px;padding:12px 16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;width:min(470px,calc(100% - 438px))}
+.st{display:grid;gap:5px;justify-items:center;text-align:center}
+.ring{position:relative;width:48px;height:48px}
+.ring svg.r{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring .ic{position:absolute;inset:0;display:grid;place-items:center}
+.st b{font-size:12px;font-weight:800;color:var(--sub)}
+.st.laag b{color:#d63b2a}
+.st.laag .ring{animation:puls 1s ease-in-out infinite}
+@keyframes puls{50%{transform:scale(1.1)}}
+.mute{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--ink)}
+@media (max-width:760px){#profiel{left:10px;right:10px;top:10px;width:auto}#stats{left:10px;right:10px;top:96px;width:auto;padding:8px 10px;gap:6px}.ring{width:40px;height:40px}}
+</style>
+<main id="stage">
+  <canvas id="c"></canvas>
+  <div class="card" id="profiel">
+    <div class="avatar"><svg width="32" height="32" viewBox="0 0 32 32" fill="#fff"><ellipse cx="16" cy="21" rx="7" ry="6"/><circle cx="7" cy="13" r="3.2"/><circle cx="12.5" cy="8" r="3.2"/><circle cx="19.5" cy="8" r="3.2"/><circle cx="25" cy="13" r="3.2"/></svg></div>
+    <div style="flex:1">
+      <input id="naam" value="" placeholder="Jouw hond" maxlength="14" aria-label="Naam van je hond" autocomplete="off">
+      <div class="lvl"><span id="niveau">Niveau 1</span><span id="sterren">0 sterren</span></div>
+      <div class="xp"><i id="xp"></i></div>
+    </div>
+    <button class="mute" id="hulpKnop" aria-label="Besturing uitleg" style="font:900 20px Nunito,sans-serif">?</button>
+    <button class="mute" id="mute" aria-label="Geluid uit"></button>
+  </div>
+  <div class="card" id="stats"></div>
+
+<style>
+#msg{position:absolute;left:50%;top:22px;transform:translate(-50%,-10px);background:#1d2b36;color:#fff;padding:9px 20px;border-radius:999px;font-weight:800;box-shadow:0 8px 24px #0004;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:min(420px,60%);text-align:center;z-index:5}
+#msg.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){#msg{top:auto;bottom:250px;max-width:90%}}
+#dock{left:50%;bottom:16px;transform:translateX(-50%);width:min(860px,calc(100% - 32px));padding:12px;display:grid;gap:10px}
+.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px;overflow-x:auto}
+.seg button{background:transparent;min-height:40px;padding:6px 14px;border-radius:10px;display:flex;gap:7px;align-items:center;white-space:nowrap;color:var(--sub)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0b1d2c1f}
+.seg button.on svg{color:var(--acc)}
+#knoppen{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scroll-snap-type:x proximity}
+#knoppen button{flex:none;width:96px;min-height:78px;border-radius:16px;display:grid;justify-items:center;align-content:center;gap:5px;padding:8px 6px;background:var(--soft);transition:transform .15s,background .15s;scroll-snap-align:start}
+#knoppen button:hover{transform:translateY(-2px)}
+#knoppen button .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff}
+#knoppen small{display:block;font-size:10px;letter-spacing:2px;color:#e08a00;line-height:1}
+#dock.wacht #knoppen button{opacity:.5}
+.adopt{display:flex;align-items:center;gap:12px;width:100%;flex-wrap:wrap;padding:2px}
+.adopt .info{flex:1 1 220px}
+.adopt h2{margin:0;font:900 26px/1.1 Nunito,system-ui,sans-serif}
+.adopt .ras{margin:0;color:var(--acc);font-weight:900;font-size:14px}
+.adopt p{margin:2px 0 0;font-size:15px;color:var(--sub);font-weight:600}
+#knoppen .pijl{width:48px;min-height:48px;height:48px;border-radius:14px;display:grid;place-items:center;padding:0}
+#knoppen .adopteer{width:auto;min-height:52px;padding:0 24px;border-radius:14px;background:var(--acc);color:#fff;font-size:17px;display:block}
+#knoppen .adopteer:disabled{background:var(--soft);color:var(--sub);cursor:default}
+@media (max-width:760px){#dock{bottom:8px;width:calc(100% - 16px);padding:10px}#knoppen button{width:82px;min-height:72px}.seg button span{display:none}.seg button{padding:6px 12px}}
+#hulp{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;padding:22px;z-index:8}
+#hulp h2{margin:0 0 10px;font:900 26px Nunito,system-ui,sans-serif}
+#hulp .kol{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+#hulp section{background:var(--soft);border-radius:16px;padding:12px 14px}
+#hulp h3{margin:0 0 6px;font-size:17px;color:var(--acc)}
+#hulp ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+#hulp .test{margin:12px 0 0;font-size:14px;background:var(--soft);border-radius:12px;padding:8px 12px}
+#hulp .omk{min-height:38px;padding:0 12px;border-radius:10px;margin:4px 4px 0 0;background:var(--card)}
+#hulp .omk.aan{background:var(--acc);color:#fff}
+#hulp .test span{color:var(--acc);font-weight:800}
+#hulp .dicht{margin-top:14px;min-height:46px;padding:0 24px;border-radius:14px;background:var(--acc);color:#fff;font-size:16px}
+#knoppen button.padfocus{outline:3px solid var(--acc);outline-offset:2px;transform:translateY(-2px)}
+@media (max-width:760px){#profiel{width:auto}.mute{width:36px;height:36px}}
+#fade{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;z-index:6}
+#laden{position:absolute;inset:0;display:grid;place-items:center;font:900 26px Nunito,system-ui,sans-serif;background:#cfe9ff;color:#1d2b36;text-align:center;padding:20px;z-index:7}
+#tip{position:absolute;left:50%;transform:translateX(-50%);bottom:220px;font-size:13px;font-weight:800;background:#1d2b36cc;color:#fff;padding:5px 12px;border-radius:999px;transition:opacity 1s;pointer-events:none;white-space:nowrap}
+@media (max-width:760px){#tip{display:none}}
+</style>
+  <div id="msg" role="status"></div>
+  <div id="tip">Tik op de grond om te lopen. Sleep om rond te kijken. Tik op je hond om te aaien.</div>
+  <div class="card" id="hulp" hidden role="dialog" aria-label="Besturing">
+    <h2>Zo speel je</h2>
+    <div class="kol">
+      <section><h3>Laptop</h3><ul><li><b>WASD</b> of <b>pijltjes</b>: lopen</li><li><b>Klik op de grond</b>: daarheen lopen</li><li><b>Slepen</b>: rondkijken, <b>scrollen</b>: zoomen</li><li><b>1 t/m 6</b>: de knoppen onderin</li><li><b>Q / E</b>: andere plek</li><li><b>T</b>: verzorgen of trucjes</li><li><b>Spatie</b>: knuffelen, of de bal gooien</li></ul></section>
+      <section><h3>Controller</h3><ul><li><b>Linkerstick</b>: lopen</li><li><b>Rechterstick</b>: om je hond heen draaien en omhoog of omlaag kijken</li><li><b>Pijltjes</b> of <b>ZL / ZR</b>: knop kiezen</li><li><b>A</b>: knop indrukken, bal gooien</li><li><b>B</b>: knuffelen</li><li><b>X</b>: verzorgen of trucjes</li><li><b>Y</b>: blaffen</li><li><b>LB / RB</b> (Nintendo: <b>L / R</b>): andere plek</li><li><b>Start</b> (Nintendo: <b>+</b>): deze uitleg</li><li>Bij een Nintendo-controller gebruik je gewoon de letters die erop staan.</li></ul></section>
+      <section><h3>Mobiel</h3><ul><li><b>Tik op de grond</b>: daarheen lopen</li><li><b>Tik op je hond</b>: aaien</li><li><b>Veeg</b>: rondkijken</li><li><b>Knijp</b>: zoomen</li><li>Bal gooien: tik waar hij heen moet</li></ul></section>
+    </div>
+    <p class="test"><b>Camera met de rechterstick:</b> <button class="omk" id="omX">Links/rechts omdraaien</button> <button class="omk" id="omY">Omhoog/omlaag omdraaien</button></p>
+    <p class="test"><b>Controller-test:</b> druk op een knop van je controller. <span id="padtest">Geen controller gevonden. Druk eerst op een knop.</span> <br>Sluiten met <b>+</b> of <b>Start</b>.</p>
+    <button id="hulpDicht" class="dicht">Begrepen</button>
+  </div>
+  <div class="card" id="dock">
+    <div class="top">
+      <nav class="seg" id="plekken" aria-label="Plekken"></nav>
+      <div class="seg" id="tabs" role="tablist"><button id="tab-zorg" class="on" role="tab">Verzorgen</button><button id="tab-truc" role="tab">Trucjes</button></div>
+    </div>
+    <div id="knoppen"></div>
+  </div>
+  <div id="fade"></div>
+  <div id="laden">Op naar het asiel...</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('laden').textContent = 'Het spel kon niet laden. Open de pagina opnieuw.'; throw new Error('three missing'); }
+
+/* ---------- iconen ---------- */
+const I = {
+  huis: '<path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/>',
+  boom: '<circle cx="12" cy="9" r="6"/><path d="M11 14h2v7h-2z"/>',
+  vlag: '<path d="M5 3h2v18H5zM7 4h11l-3 4 3 4H7z"/>',
+  kruis: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  bak: '<path d="M3 11h18l-2 7H5z"/><ellipse cx="12" cy="10" rx="7" ry="2.5"/>',
+  drup: '<path d="M12 3s7 8 7 12a7 7 0 0 1-14 0c0-4 7-12 7-12z"/>',
+  bel: '<circle cx="8" cy="14" r="5"/><circle cx="16.5" cy="8.5" r="3.5"/><circle cx="17" cy="17" r="2.5"/>',
+  borstel: '<rect x="3" y="4" width="13" height="7" rx="2"/><path d="M5 11v4M8 11v5M11 11v4M14 11v5M15 7h6v2h-6z"/>',
+  maan: '<path d="M14 3a8 8 0 1 0 7 11A7 7 0 0 1 14 3z"/>',
+  hart: '<path d="M12 20S3 14 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 14 12 20 12 20z"/>',
+  bal: '<circle cx="12" cy="12" r="8"/>',
+  poot: '<ellipse cx="12" cy="15.5" rx="4.5" ry="4"/><circle cx="6" cy="10" r="2.2"/><circle cx="9.5" cy="6.5" r="2.2"/><circle cx="14.5" cy="6.5" r="2.2"/><circle cx="18" cy="10" r="2.2"/>',
+  bloem: '<circle cx="12" cy="7" r="3"/><circle cx="7.5" cy="11" r="3"/><circle cx="16.5" cy="11" r="3"/><circle cx="12" cy="11" r="2"/><path d="M11 13h2v8h-2z"/>',
+  golf: '<path d="M2 14c3-3 5-3 7 0s4 3 6 0 5-3 7 0v4c-2-3-5-3-7 0s-4 3-6 0-4-3-7 0z"/>',
+  horde: '<path d="M4 6h2v15H4zM18 6h2v15h-2zM4 9h16v3H4z"/>',
+  tunnel: '<path d="M12 4a9 9 0 0 0-9 9v7h5v-7a4 4 0 0 1 8 0v7h5v-7a9 9 0 0 0-9-9z"/>',
+  vrienden: '<circle cx="8" cy="10" r="4"/><circle cx="16" cy="12" r="4"/><path d="M2 21c0-4 3-6 6-6s6 2 6 6zM10 21c0-3 3-5 6-5s6 2 6 5z"/>',
+  steth: '<path d="M6 3v6a4 4 0 0 0 8 0V3h-2v6a2 2 0 0 1-4 0V3zM9 13h2v2a4 4 0 0 0 8 0v-2h2v2a6 6 0 0 1-12 0z"/><circle cx="20" cy="11" r="2"/>',
+  spuit: '<path d="M14 3l7 7-2 2-1-1-7 7H7v-4l7-7-1-1z M3 21l4-4"/>',
+  tand: '<path d="M7 3c3 0 3 1 5 1s2-1 5-1c3 0 4 3 3 6l-2 11h-2l-2-6h-4l-2 6H6L4 9C3 6 4 3 7 3z"/>',
+  bot: '<path d="M6 8a2.5 2.5 0 1 1 3-2l6 6a2.5 2.5 0 1 1 2 3 2.5 2.5 0 1 1-3-2L8 7"/><circle cx="6" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M7 7l10 10" stroke="currentColor" stroke-width="3.6"/>',
+  ster: '<path d="M12 2l3 7 7 .6-5.4 4.6L18 22l-6-3.8L6 22l1.4-7.8L2 9.6 9 9z"/>',
+  bliksem: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  luid: '<path d="M3 9h4l5-5v16l-5-5H3z"/><path d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  stil: '<path d="M3 9h4l5-5v16l-5-5H3z"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  links: '<path d="M15 4 7 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  rechts: '<path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  asiel: '<path d="M3 11 12 4l9 7v9H3z"/><path d="M12 17s-3.5-2.2-3.5-4.3a1.8 1.8 0 0 1 3.5-.6 1.8 1.8 0 0 1 3.5.6C15.5 14.8 12 17 12 17z" fill="#fff"/>'
+};
+const svg = (k, s = 22, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${c}" aria-hidden="true">${I[k]}</svg>`;
+
+/* ---------- spelgegevens ---------- */
+const S = { naam: '', ras: null, geluid: true, omX: false, omY: false, stats: { eten: 80, energie: 80, schoon: 80, blij: 80, gezond: 90 }, sterren: 0, trucs: {}, plek: 'asiel' };
+const STATS = [['eten', 'Eten', '#ff9f1c', 'bak'], ['energie', 'Energie', '#f2b705', 'bliksem'], ['schoon', 'Schoon', '#2f8fe8', 'drup'], ['blij', 'Blij', '#ff4f86', 'hart'], ['gezond', 'Gezond', '#22b86a', 'kruis']];
+const TRUCS = [['zit', 'Zit', 2.2], ['pootje', 'Pootje', 2.6], ['liggen', 'Lig', 2.4], ['rol', 'Rol om', 1.8], ['draai', 'Draai', 1.6], ['spring', 'Spring', 1.3], ['opzitten', 'Opzitten', 2.4], ['blaf', 'Blaf', 1.2], ['dood', 'Dood spelen', 2.6]];
+const PLEKKEN = [['thuis', 'Thuis', 'huis'], ['park', 'Park', 'boom'], ['speeltuin', 'Speeltuin', 'vlag'], ['dierenarts', 'Dierenarts', 'kruis'], ['asiel', 'Asiel', 'asiel']];
+const N = () => S.naam || 'je hond';
+const add = (k, v) => { S.stats[k] = Math.max(0, Math.min(100, S.stats[k] + v)); };
+
+/* ---------- renderer ---------- */
+const canvas = $('c'), stage = $('stage');
+const R = new THREE.WebGLRenderer({ canvas, antialias: true });
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+const ctl = new THREE.OrbitControls(cam, canvas);
+ctl.enablePan = false; ctl.minDistance = 3.5; ctl.enableDamping = true; ctl.maxPolarAngle = 1.42; ctl.minPolarAngle = 0.5;
+const hemi = new THREE.HemisphereLight(0xffffff, 0x9a8a70, 0.65); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3e0, 1.6); sun.position.set(6, 11, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 }); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xcfe6ff, 0.35); fill.position.set(-6, 4, 8); scene.add(fill);
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < 700 ? 55 : 45; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(resize); ro.observe(stage);
+
+/* ---------- textures ---------- */
+function ctex(size, draw, rep) {
+  const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); draw(x, size);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep, rep);
+  t.anisotropy = R.capabilities.getMaxAnisotropy(); return t;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const TEX = {
+  krul: ctex(256, (x, s) => { x.fillStyle = '#808080'; x.fillRect(0, 0, s, s); for (let i = 0; i < 700; i++) { const v = Math.floor(rnd(60, 210)); x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = rnd(2, 4); x.beginPath(); x.arc(rnd(0, s), rnd(0, s), rnd(3, 8), rnd(0, 6), rnd(0, 6) + 4); x.stroke(); } }, 3),
+  brei: ctex(128, (x, s) => { x.fillStyle = '#707070'; x.fillRect(0, 0, s, s); x.strokeStyle = '#e0e0e0'; x.lineWidth = 5; for (let cx = 0; cx < s; cx += 16) for (let cy = -16; cy < s + 16; cy += 12) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + 8, cy + 10); x.lineTo(cx + 16, cy); x.stroke(); } }, 4),
+  hout: ctex(512, (x, s) => { const w = s / 6; for (let i = 0; i < 6; i++) for (let j = -1; j < 3; j++) { const o = (i % 2) * s / 6; x.fillStyle = `hsl(${rnd(27, 33)},${rnd(45, 55)}%,${rnd(55, 64)}%)`; x.fillRect(i * w, j * s / 3 + o, w, s / 3); for (let k = 0; k < 14; k++) { x.strokeStyle = '#7a4a2018'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(i * w + rnd(4, w - 4), j * s / 3 + o); x.lineTo(i * w + rnd(4, w - 4), (j + 1) * s / 3 + o); x.stroke(); } x.strokeStyle = '#5a341a55'; x.lineWidth = 2; x.strokeRect(i * w, j * s / 3 + o, w, s / 3); } }, 3),
+  behang: ctex(256, (x, s) => { x.fillStyle = '#f6ead8'; x.fillRect(0, 0, s, s); x.fillStyle = '#eddcc4'; for (let i = 0; i < s; i += 32) x.fillRect(i, 0, 12, s); x.fillStyle = '#e6c9a3'; for (let i = 16; i < s; i += 64) for (let j = 16; j < s; j += 64) { x.beginPath(); x.arc(i + 6, j, 4, 0, 7); x.fill(); } }, 4),
+  gras: ctex(512, (x, s) => { x.fillStyle = '#6fbf57'; x.fillRect(0, 0, s, s); for (let i = 0; i < 9000; i++) { x.strokeStyle = `hsl(${rnd(90, 115)},${rnd(40, 60)}%,${rnd(35, 58)}%)`; x.lineWidth = 1.4; const a = rnd(0, s), b = rnd(0, s); x.beginPath(); x.moveTo(a, b); x.lineTo(a + rnd(-2, 2), b - rnd(3, 8)); x.stroke(); } }, 14),
+  zand: ctex(256, (x, s) => { x.fillStyle = '#ecd39b'; x.fillRect(0, 0, s, s); for (let i = 0; i < 5000; i++) { x.fillStyle = `hsla(${rnd(35, 45)},50%,${rnd(55, 85)}%,.6)`; x.fillRect(rnd(0, s), rnd(0, s), 2, 2); } }, 8),
+  tegel: ctex(256, (x, s) => { x.fillStyle = '#d9e7ee'; x.fillRect(0, 0, s, s); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { x.fillStyle = (i + j) % 2 ? '#e8f1f5' : '#d3e3ea'; x.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } }, 6),
+  muntgroen: ctex(256, (x, s) => { x.fillStyle = '#d8f1ea'; x.fillRect(0, 0, s, s); x.fillStyle = '#c6e9df'; x.fillRect(0, s * 0.62, s, s * 0.38); x.fillStyle = '#ffffff'; x.fillRect(0, s * 0.6, s, 6); }, 1),
+  kleed: ctex(512, (x, s) => { const c = ['#e85d4a', '#f6c26b', '#f3efe6', '#3c8dbc']; for (let r = s / 2; r > 0; r -= 26) { x.fillStyle = c[(r / 26 | 0) % 4]; x.beginPath(); x.arc(s / 2, s / 2, r, 0, 7); x.fill(); } }),
+  vlekken: ctex(512, (x, s) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, s, s); x.fillStyle = '#161616'; for (let i = 0; i < 55; i++) { x.beginPath(); x.ellipse(rnd(0, s), rnd(0, s), rnd(7, 16), rnd(6, 13), rnd(0, 3), 0, 7); x.fill(); } }, 2),
+  haar: ctex(256, (x, s) => { x.fillStyle = '#808080'; x.fillRect(0, 0, s, s); for (let i = 0; i < 3000; i++) { const v = rnd(90, 170) | 0; x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = 1; const a = rnd(0, s), b = rnd(0, s); x.beginPath(); x.moveTo(a, b); x.lineTo(a + rnd(-1, 1), b + rnd(4, 9)); x.stroke(); } }, 4),
+  pad: ctex(256, (x, s) => { x.fillStyle = '#dcc494'; x.fillRect(0, 0, s, s); for (let i = 0; i < 2500; i++) { x.fillStyle = `hsla(38,40%,${rnd(55, 80)}%,.7)`; x.beginPath(); x.arc(rnd(0, s), rnd(0, s), rnd(1, 3), 0, 7); x.fill(); } }, 1)
+};
+for (const k of ['vlekken', 'hout', 'behang', 'gras', 'zand', 'tegel', 'muntgroen', 'kleed', 'pad']) TEX[k].encoding = THREE.sRGBEncoding;
+
+const SG = new THREE.SphereGeometry(1, 16, 12);
+const mats = {};
+const M = (c, o = {}) => { const k = c + JSON.stringify(o, (key, v) => v && v.isTexture ? v.uuid : v); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(c).convertSRGBToLinear(), roughness: .8 }, o, o.emissive ? { emissive: new THREE.Color(o.emissive).convertSRGBToLinear() } : {}))); };
+function mesh(g, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(g, typeof m === 'string' ? M(m) : m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; }
+function bol(r, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) { const o = mesh(SG, m, x, y, z); o.scale.set(r * sx, r * sy, r * sz); return o; }
+const blok = (w, h, d, m, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z);
+const cil = (rt, rb, h, m, x, y, z, seg = 28) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z);
+const Dm = new THREE.Object3D(), C = new THREE.Color();
+function krul(g, cx, cy, cz, rx, ry, rz, n, r, kleur, minY = -1) {
+  const im = new THREE.InstancedMesh(SG, M('#ffffff', { roughness: 1, bumpMap: TEX.krul, bumpScale: 0.015 }), n); im.castShadow = im.receiveShadow = true;
+  const base = new THREE.Color(kleur).convertSRGBToLinear();
+  for (let i = 0; i < n; i++) {
+    let u; do { u = new THREE.Vector3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); } while (u.y < minY);
+    Dm.position.set(cx + u.x * rx, cy + u.y * ry, cz + u.z * rz); Dm.rotation.set(rnd(0, 6), rnd(0, 6), 0); Dm.scale.setScalar(r * rnd(0.7, 1.25)); Dm.updateMatrix(); im.setMatrixAt(i, Dm.matrix);
+    im.setColorAt(i, C.copy(base).offsetHSL(rnd(-0.01, 0.01), 0, rnd(-0.06, 0.05)));
+  }
+  g.add(im); return im;
+}
+
+/* ---------- de hond ---------- */
+const RASSEN = [
+  { id: 'buttons', naam: 'Buttons', ras: 'Toypoedel', kleur: '#d99a5b', vacht: 'krul', oor: 'hang', staart: 'pom', snuit: 1, scale: 1, trui: true, pet: true, toon: 1.25, tekst: 'Lief en knuffelig. Draagt altijd zijn witte trui en pet.' },
+  { id: 'bella', naam: 'Bella', ras: 'Labrador', kleur: '#e2bd7f', oorKleur: '#c99a5a', vacht: 'glad', oor: 'hang', staart: 'lang', snuit: 1.3, scale: 1.12, halsband: '#e8453c', toon: 0.85, tekst: 'Dol op zwemmen en apporteren. Super vriendelijk.' },
+  { id: 'luna', naam: 'Luna', ras: 'Dalmatiër', kleur: '#ffffff', vlekken: true, vacht: 'glad', oor: 'hang', staart: 'lang', snuit: 1.3, scale: 1.08, halsband: '#2f8fe8', toon: 0.95, tekst: 'Snel en vrolijk, met heel veel stippen.' },
+  { id: 'rocky', naam: 'Rocky', ras: 'Herder', kleur: '#c8894a', zadel: '#2a1d14', vacht: 'glad', oor: 'recht', staart: 'lang', snuit: 1.45, scale: 1.18, halsband: '#22b86a', toon: 0.72, tekst: 'Slim en sterk. Leert trucjes extra snel.' },
+  { id: 'pip', naam: 'Pip', ras: 'Westie', kleur: '#f4f1ea', vacht: 'pluis', oor: 'recht', staart: 'kort', snuit: 0.9, scale: 0.85, halsband: '#ff4f86', toon: 1.55, tekst: 'Klein maar dapper. Altijd in voor een spelletje.' }
+];
+const rasVan = id => RASSEN.find(r => r.id === id) || RASSEN[0];
+
+function maakHond(o) {
+  const krulig = o.vacht !== 'glad', pluis = o.vacht === 'pluis';
+  const vacht = krulig ? M(o.kleur, { roughness: 1, bumpMap: TEX.krul, bumpScale: 0.02 })
+    : M(o.vlekken ? '#ffffff' : o.kleur, { roughness: 0.6, map: o.vlekken ? TEX.vlekken : null, bumpMap: TEX.haar, bumpScale: 0.004 });
+  const kr = (g, cx, cy, cz, rx, ry, rz, n, r, minY) => { if (krulig) krul(g, cx, cy, cz, rx, ry, rz, Math.round(n * (pluis ? 1.2 : 1)), r * (pluis ? 0.85 : 1), o.kleur, minY); };
+  const trui = M('#f7f5ef', { roughness: 0.95, bumpMap: TEX.brei, bumpScale: 0.025 });
+  const donker = o.zadel ? M(o.zadel, { roughness: 0.6, bumpMap: TEX.haar, bumpScale: 0.004 }) : null;
+  const root = new THREE.Group(), inner = new THREE.Group(); inner.position.y = 0.55; root.add(inner);
+  const vlek = [];
+  // lijf
+  if (o.trui) {
+    inner.add(bol(1, trui, 0, 0.28, 0.02, 0.34, 0.32, 0.5));
+    { const t = mesh(new THREE.TorusGeometry(0.235, 0.032, 10, 32), trui, 0, 0.28, -0.36); t.scale.y = 0.95; inner.add(t); }
+    kr(inner, 0, 0.3, -0.44, 0.27, 0.25, 0.14, 90, 0.06);
+    const col = new THREE.Group(); col.position.set(0, 0.52, 0.37); col.rotation.x = 0.3; col.add(mesh(new THREE.CylinderGeometry(0.155, 0.2, 0.22, 28, 1, true), M('#f7f5ef', { roughness: 0.95, bumpMap: TEX.brei, bumpScale: 0.025, side: THREE.DoubleSide }))); const rol = mesh(new THREE.TorusGeometry(0.16, 0.04, 10, 28), trui, 0, 0.11, 0); rol.rotation.x = Math.PI / 2; col.add(rol); inner.add(col);
+  } else {
+    const lang = krulig ? 0.46 : 0.55;
+    inner.add(bol(1, vacht, 0, 0.28, -0.02, krulig ? 0.3 : 0.26, krulig ? 0.28 : 0.25, lang)); if (!krulig) inner.add(bol(1, vacht, 0, 0.3, 0.3, 0.23, 0.25, 0.2)); kr(inner, 0, 0.28, -0.02, 0.3, 0.28, lang, 200, 0.06);
+    if (donker) inner.add(bol(1, donker, 0, 0.36, -0.1, 0.29, 0.22, 0.45));
+    if (o.halsband) { const h = mesh(new THREE.TorusGeometry(0.142, 0.024, 8, 28), o.halsband, 0, 0.6, 0.385); h.rotation.x = Math.PI / 2 - 0.3; inner.add(h); h.add(bol(1, M('#ffd23f', { metalness: 0.7, roughness: 0.3 }), 0, 0.15, -0.03, 0.035, 0.012, 0.035)); }
+  }
+  for (let i = 0; i < 8; i++) { const a = rnd(0, 6.28), b = rnd(0, 1.2); const v = bol(0.06, '#7a5230', Math.cos(a) * 0.32 * Math.cos(b), 0.28 + Math.sin(b) * 0.3, Math.sin(a) * 0.44 * Math.cos(b), 1, 0.45, 1); v.visible = false; inner.add(v); vlek.push(v); }
+  // nek en hoofd
+  inner.add(bol(1, vacht, 0, 0.55, 0.38, 0.14, 0.2, 0.14));
+  const head = new THREE.Group(); head.position.set(0, 0.82, 0.5); inner.add(head);
+  head.add(krulig ? bol(0.22, vacht) : bol(1, vacht, 0, 0.01, -0.01, 0.18, 0.18, 0.21)); kr(head, 0, 0.04, -0.02, 0.23, 0.23, 0.22, 150, 0.055, -0.35);
+  const L = o.snuit || 1, snuitVoor = 0.17 + 0.18 * L;
+  head.add(bol(1, vacht, 0, -0.07, 0.17 + 0.05 * L, 0.1, 0.085, 0.13 * L)); kr(head, 0, -0.08, 0.2, 0.095, 0.085, 0.12 * L, 40, 0.03);
+  if (donker) head.add(bol(1, donker, 0, -0.06, snuitVoor - 0.07, 0.085, 0.07, 0.08));
+  head.add(bol(1, M('#2a1a12', { roughness: 0.3 }), 0, -0.04, snuitVoor - 0.005, 0.045, 0.035, 0.03));
+  const eyes = [-1, 1].map(s => { const e = new THREE.Group(); e.position.set(s * 0.095, 0.03, 0.18); e.add(bol(0.04, M('#1b120d', { roughness: 0.1 }))); e.add(bol(0.012, M('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.6 }), 0.012 * s + 0.008, 0.015, 0.033)); head.add(e); return e; });
+  [-1, 1].forEach(s => {
+    const g = new THREE.Group();
+    if (o.oor === 'recht') {
+      g.position.set(s * 0.12, 0.2, -0.03); g.rotation.z = -s * 0.3;
+      g.add(mesh(new THREE.ConeGeometry(0.075, pluis ? 0.17 : 0.24, 14), donker || vacht, 0, 0.08, 0));
+      g.add(mesh(new THREE.ConeGeometry(0.045, pluis ? 0.12 : 0.18, 10), '#e8a59a', 0, 0.06, 0.03));
+      if (pluis) krul(g, 0, 0.03, 0, 0.07, 0.07, 0.05, 20, 0.035, o.kleur);
+    } else {
+      g.position.set(s * 0.2, 0.04, -0.02); g.rotation.z = s * 0.15;
+      g.add(bol(1, o.oorKleur ? M(o.oorKleur, { roughness: 0.6 }) : vacht, 0, -0.15, 0, krulig ? 0.07 : 0.045, 0.18, krulig ? 0.09 : 0.11));
+      kr(g, 0, -0.17, 0, 0.075, 0.2, 0.095, 70, 0.045);
+    }
+    head.add(g);
+  });
+  if (o.pet) {
+    const pet = new THREE.Group(); pet.position.set(0, 0.2, -0.03); pet.rotation.set(-0.1, 0, 0.18);
+    pet.add(bol(1, trui, 0, 0.02, 0, 0.29, 0.12, 0.29));
+    const rand = mesh(new THREE.TorusGeometry(0.235, 0.04, 10, 32), trui, 0, -0.04, 0); rand.rotation.x = Math.PI / 2; pet.add(rand);
+    pet.add(bol(0.045, trui, 0, 0.14, 0)); head.add(pet);
+  }
+  const mouth = new THREE.Object3D(); mouth.position.set(0, -0.15, snuitVoor - 0.05); head.add(mouth);
+  const tong = bol(1, M('#ff7f8f', { roughness: 0.5 }), 0, -0.13, snuitVoor - 0.07, 0.045, 0.015, 0.07); tong.visible = false; head.add(tong);
+  // poten
+  const legs = [[-0.17, 0.3, 1], [0.17, 0.3, 1], [-0.17, -0.32, 0], [0.17, -0.32, 0]].map(([x, z, voor]) => {
+    const g = new THREE.Group(); g.position.set(x, 0.12, z); const mouw = voor && o.trui;
+    g.add(bol(1, mouw ? trui : (donker && !voor ? donker : vacht), 0, -0.12, 0, krulig ? 0.095 : 0.07, 0.2, krulig ? 0.1 : 0.085)); if (!mouw) kr(g, 0, -0.12, 0, 0.1, 0.2, 0.11, 40, 0.045); else { const m = mesh(new THREE.TorusGeometry(0.055, 0.022, 8, 20), trui, 0, -0.29, 0); m.rotation.x = Math.PI / 2; g.add(m); }
+    g.add(bol(1, vacht, 0, -0.38, 0, krulig ? 0.06 : 0.045, 0.15, krulig ? 0.06 : 0.045)); kr(g, 0, -0.38, 0, 0.06, 0.13, 0.06, 26, 0.035);
+    g.add(bol(1, vacht, 0, -0.58, 0.03, krulig ? 0.075 : 0.06, 0.045, krulig ? 0.1 : 0.085)); kr(g, 0, -0.57, 0.03, 0.08, 0.05, 0.1, 22, 0.035, -0.2);
+    inner.add(g); return g;
+  });
+  const tail = new THREE.Group(); tail.position.set(0, 0.46, krulig ? -0.47 : -0.55);
+  if (o.staart === 'lang') { const s1 = cil(0.035, 0.06, 0.5, donker || vacht, 0, 0.12, -0.15, 12); s1.rotation.x = -0.9; tail.add(s1); }
+  else if (o.staart === 'kort') { tail.add(bol(0.07, vacht, 0, 0.1, -0.02)); kr(tail, 0, 0.12, -0.02, 0.06, 0.08, 0.06, 25, 0.035); }
+  else { tail.add(bol(1, vacht, 0, 0.08, -0.02, 0.04, 0.1, 0.04)); tail.add(bol(0.1, vacht, 0, 0.22, -0.04)); kr(tail, 0, 0.22, -0.04, 0.1, 0.1, 0.1, 40, 0.04); }
+  inner.add(tail);
+  root.scale.setScalar(o.scale || 1);
+  return { root, inner, head, legs, tail, eyes, mouth, tong, vlek };
+}
+let D = null;
+function zetHond(id) {
+  if (D) { scene.remove(D.root); }
+  D = maakHond(rasVan(id)); scene.add(D.root);
+  const av = document.querySelector('.avatar'); if (av) av.style.background = `linear-gradient(160deg,${rasVan(id).kleur},${rasVan(id).zadel || rasVan(id).oorKleur || '#c9b8a6'})`;
+}
+
+/* ---------- omgevingen ---------- */
+function lucht(top, hor, grond) {
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { a: { value: new THREE.Color(top) }, b: { value: new THREE.Color(hor) }, c: { value: new THREE.Color(grond) } },
+    vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform vec3 a;uniform vec3 b;uniform vec3 c;varying vec3 p;void main(){float h=p.y;vec3 col=h>0.?mix(b,a,pow(clamp(h*1.5,0.,1.),.6)):mix(b,c,clamp(-h*4.,0.,1.));gl_FragColor=vec4(col,1.);}' });
+  const s = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), m); s.renderOrder = -1; return s;
+}
+function wolk(g, x, y, z, s) { const w = new THREE.Group(); w.position.set(x, y, z); [[0, 0, 1.6], [1.6, -0.3, 1.2], [-1.6, -0.3, 1.2], [0.7, 0.6, 1.1]].forEach(([a, b, r]) => { const m = bol(r * s, M('#ffffff', { roughness: 1, emissive: '#ffffff', emissiveIntensity: 0.25 }), a * s, b * s, 0); m.castShadow = false; w.add(m); }); g.add(w); }
+function heuvels(g, kleur) { [[-40, -55, 30], [10, -65, 38], [55, -45, 26], [-70, 0, 30], [70, 10, 30]].forEach(([x, z, r]) => { const h = bol(r, M(kleur, { roughness: 1 }), x, -r * 0.72, z, 1, 0.45, 1); h.castShadow = false; g.add(h); }); }
+function boom(g, x, z, s = 1) {
+  g.add(cil(0.14 * s, 0.22 * s, 1.8 * s, '#7b5236', x, 0.9 * s, z, 10));
+  const blad = M('#3f9a4b', { roughness: 0.9, bumpMap: TEX.krul, bumpScale: 0.05 });
+  [[0, 2.3, 0, 1], [0.55, 1.95, 0.2, 0.7], [-0.5, 2, -0.15, 0.75], [0.1, 2.85, 0, 0.65]].forEach(([a, b, c, r]) => g.add(bol(r * s, blad, x + a * s, b * s, z + c * s)));
+}
+function vloer(g, mat, w, d = w) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; g.add(m); return m; }
+function tekstBord(tekst, kl, bg, asp = 1) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 / asp); const x = c.getContext('2d'), rows = tekst.split('\n');
+  x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = kl; const fs = Math.min(92, c.height * 0.62 / rows.length);
+  x.font = `900 ${fs}px Nunito, "Arial Black", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  rows.forEach((r, k) => x.fillText(r, c.width / 2, c.height / 2 + (k - (rows.length - 1) / 2) * fs * 1.15));
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+}
+
+const PARKBOMEN = [[-7, -6, 1.1], [-3.5, -9, 1.3], [4, -8, 1.2], [9, -4, 1], [-9, 1, 1.2], [10, 4, 1.3], [-6, 8, 1], [1, -12, 1.4], [-12, -8, 1.5], [13, -10, 1.6]];
+const places = {}, spots = {};
+function place(key, o, build) { const g = new THREE.Group(); build(g); g.visible = false; scene.add(g); places[key] = Object.assign({ g }, o); }
+
+function kamer(g, vloerMat, muurMat, plint) {
+  vloer(g, vloerMat, 16, 18).position.z = 2;
+  const muur = (w, x, z, ry) => { const m = mesh(new THREE.PlaneGeometry(w, 6), muurMat, x, 3, z); m.rotation.y = ry; m.castShadow = false; g.add(m); const pl = blok(w, 0.25, 0.06, plint, x, 0.125, z); pl.rotation.y = ry; g.add(pl); };
+  muur(16, 0, -4, 0); muur(18, -7, 2, Math.PI / 2); muur(18, 7, 2, -Math.PI / 2);
+}
+
+place('thuis', { bg: '#f3e3cc', dichtbij: true }, g => {
+  const muurM = M('#ffffff', { map: TEX.behang, roughness: 1 }); TEX.behang.repeat.set(5, 2);
+  kamer(g, M('#ffffff', { map: TEX.hout, roughness: 0.6 }), muurM, '#ffffff');
+  // raam met lucht
+  const raam = new THREE.Group(); raam.position.set(2.2, 3, -3.95);
+  const zicht = mesh(new THREE.PlaneGeometry(2.6, 1.9), M('#a8dcff', { emissive: '#bfe6ff', emissiveIntensity: 0.9 }), 0, 0, 0.01); zicht.castShadow = false; raam.add(zicht);
+  [[0, 1, 2.9, 0.14], [0, -1, 2.9, 0.14], [-1.38, 0, 0.14, 2.1], [1.38, 0, 0.14, 2.1], [0, 0, 0.08, 1.9], [0, 0, 2.6, 0.08]].forEach(([x, y, w, h]) => raam.add(blok(w, h, 0.12, '#ffffff', x, y, 0.05)));
+  [-1.75, 1.75].forEach(x => raam.add(blok(0.6, 2.8, 0.08, '#e85d4a', x, -0.2, 0.15)));
+  g.add(raam);
+  // schilderij
+  const sch = mesh(new THREE.PlaneGeometry(1.1, 1.1), M('#ffffff', { map: tekstBord('Thuis', '#d99a5b', '#fff6ea') }), -3.4, 3.2, -3.92); g.add(sch); g.add(blok(1.25, 1.25, 0.05, '#8a5a3b', -3.4, 3.2, -3.96));
+  // bank
+  const bank = new THREE.Group(); bank.position.set(-0.6, 0, -3.2); const stof = M('#5b7fbf', { roughness: 1, bumpMap: TEX.brei, bumpScale: 0.01 });
+  bank.add(blok(3.2, 0.5, 1.1, stof, 0, 0.45, 0)); bank.add(blok(3.2, 0.9, 0.3, stof, 0, 0.95, -0.42)); [-1.7, 1.7].forEach(x => bank.add(blok(0.3, 0.75, 1.1, stof, x, 0.6, 0)));
+  [-0.75, 0.75].forEach(x => bank.add(bol(1, '#f6c26b', x, 0.95, -0.15, 0.5, 0.3, 0.15)));
+  g.add(bank);
+  // lamp
+  g.add(cil(0.25, 0.3, 0.06, '#333333', -5.6, 0.03, -3)); g.add(cil(0.03, 0.03, 2.6, '#333333', -5.6, 1.3, -3)); g.add(cil(0.3, 0.45, 0.5, M('#fff4d6', { emissive: '#ffe1a0', emissiveIntensity: 0.6 }), -5.6, 2.7, -3));
+  // kleed
+  const kl = new THREE.Mesh(new THREE.CircleGeometry(2.3, 48), M('#ffffff', { map: TEX.kleed, roughness: 1 })); kl.rotation.x = -Math.PI / 2; kl.position.set(0, 0.01, 1); kl.receiveShadow = true; g.add(kl);
+  // mand
+  const mand = new THREE.Group(); mand.position.set(-4.2, 0, -1);
+  const t = mesh(new THREE.TorusGeometry(0.85, 0.28, 14, 40), M('#a0522d', { roughness: 0.9, bumpMap: TEX.brei, bumpScale: 0.02 })); t.rotation.x = Math.PI / 2; t.position.y = 0.28; mand.add(t);
+  mand.add(cil(0.85, 0.85, 0.16, M('#f3d1dc', { roughness: 1 }), 0, 0.12, 0, 40)); g.add(mand); spots.mand = [-4.2, -1];
+  // bakjes
+  const bak = (x, z, c, in_) => { g.add(cil(0.32, 0.26, 0.16, M(c, { roughness: 0.3, metalness: 0.2 }), x, 0.08, z)); const f = cil(0.27, 0.27, 0.04, M(in_, { roughness: 0.4 }), x, 0.15, z); g.add(f); return f; };
+  spots.voer = bak(-2.2, 2.8, '#e85d4a', '#8a5a2b'); spots.voer.visible = false; bak(-1.3, 3, '#3c8dbc', '#9fdcff');
+  // bad
+  const bad = new THREE.Group(); bad.position.set(4.4, 0, -1.6); const em = M('#ffffff', { roughness: 0.25 });
+  bad.add(blok(2.3, 0.75, 1.4, em, 0, 0.42, 0)); bad.add(blok(2.0, 0.04, 1.1, M('#8fd6ff', { roughness: 0.1, transparent: true, opacity: 0.85 }), 0, 0.7, 0));
+  [[-1, -0.55], [1, -0.55], [-1, 0.55], [1, 0.55]].forEach(([x, z]) => bad.add(bol(0.09, M('#d4af37', { metalness: 0.8, roughness: 0.3 }), x, 0.05, z)));
+  bad.add(cil(0.04, 0.04, 0.5, M('#c0c0c0', { metalness: 0.9, roughness: 0.2 }), 1.05, 0.95, 0));
+  g.add(bad);
+  // plant en speelgoed
+  g.add(cil(0.3, 0.22, 0.55, '#c96f4a', 6, 0.27, -3.3)); [[0, 1.1, 0, 0.45], [0.3, 0.9, 0.1, 0.35], [-0.3, 0.95, 0, 0.35]].forEach(([a, b, c, r]) => g.add(bol(r, M('#3f9a4b', { bumpMap: TEX.krul, bumpScale: 0.05 }), 6 + a, b, -3.3 + c)));
+  spots.speelbal = bol(0.16, '#ff4f86', 1.6, 0.16, 2.2); g.add(spots.speelbal);
+  { const r = mesh(new THREE.TorusGeometry(0.18, 0.06, 10, 24), '#ffc83d', 2.4, 0.06, 1.3); r.rotation.x = Math.PI / 2; g.add(r); }
+});
+
+place('park', { bg: '#cfe9ff' }, g => {
+  g.add(lucht('#5aa9f0', '#d9efff', '#9ccf7d'));
+  heuvels(g, '#86c46a'); [[-25, 22, -40, 1.4], [18, 26, -50, 1.8], [40, 20, -20, 1.2]].forEach(a => wolk(g, ...a));
+  TEX.gras.repeat.set(30, 30); vloer(g, M('#ffffff', { map: TEX.gras, roughness: 1 }), 140);
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 40), M('#ffffff', { map: TEX.pad, roughness: 1 })); TEX.pad.repeat.set(1, 16); pad.rotation.set(-Math.PI / 2, 0, 0.4); pad.position.set(-1, 0.01, 0); pad.receiveShadow = true; g.add(pad);
+  PARKBOMEN.forEach(([x, z, s]) => boom(g, x, z, s));
+  // vijver
+  const water = new THREE.Mesh(new THREE.CircleGeometry(2.3, 48), M('#3d9be0', { roughness: 0.08, metalness: 0.3 })); water.rotation.x = -Math.PI / 2; water.position.set(5, 0.03, 2.5); g.add(water);
+  for (let a = 0; a < 6.28; a += 0.32) g.add(bol(0.22, M('#9a9a92', { roughness: 0.9 }), 5 + Math.cos(a) * 2.4, 0.06, 2.5 + Math.sin(a) * 2.4, 1, 0.5, 1));
+  // bank en lantaarn
+  const hout = M('#a8683f', { roughness: 0.8 });
+  for (let i = 0; i < 3; i++) g.add(blok(2, 0.06, 0.16, hout, -3, 0.5, -2.35 - i * 0.2)); for (let i = 0; i < 2; i++) g.add(blok(2, 0.16, 0.05, hout, -3, 0.75 + i * 0.22, -2.85));
+  [-0.85, 0.85].forEach(d => g.add(blok(0.08, 0.5, 0.6, '#333333', -3 + d, 0.25, -2.6)));
+  [[2.5, -3.5], [-5, 3]].forEach(([x, z]) => { g.add(cil(0.05, 0.07, 3, '#2d3a40', x, 1.5, z)); g.add(bol(0.2, M('#fff3c4', { emissive: '#ffe08a', emissiveIntensity: 0.5 }), x, 3.1, z)); });
+  spots.bloemen = [];
+  for (let i = 0; i < 70; i++) { const a = rnd(0, 6.28), r = rnd(3.5, 13); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x - 5, z - 2.5) < 2.9 || PARKBOMEN.some(([bx, bz]) => Math.hypot(x - bx, z - bz) < 0.7) || (Math.abs(x + 3) < 1.2 && Math.abs(z + 2.6) < 0.6) || Math.hypot(x - 2.5, z + 3.5) < 0.3 || Math.hypot(x + 5, z - 3) < 0.3) continue; const f = new THREE.Group(); f.position.set(x, 0, z); f.add(cil(0.015, 0.015, 0.25, '#3f8a3a', 0, 0.12, 0, 5)); f.add(bol(0.07, ['#ff6b9a', '#ffd23f', '#ffffff', '#b07cff', '#ff8a3d'][i % 5], 0, 0.27, 0)); g.add(f); if (r < 7) spots.bloemen.push([x, z]); }
+});
+
+let vriend;
+place('speeltuin', { bg: '#cfe9ff' }, g => {
+  g.add(lucht('#5aa9f0', '#e2f2ff', '#9ccf7d'));
+  heuvels(g, '#8fcb72'); [[-30, 24, -45, 1.5], [25, 22, -40, 1.3]].forEach(a => wolk(g, ...a));
+  vloer(g, M('#ffffff', { map: TEX.gras, roughness: 1 }), 140);
+  const arena = new THREE.Mesh(new THREE.CircleGeometry(7.6, 64), M('#ffffff', { map: TEX.zand, roughness: 1 })); arena.rotation.x = -Math.PI / 2; arena.position.y = 0.012; arena.receiveShadow = true; g.add(arena);
+  const hek = M('#c98a55', { roughness: 0.85 });
+  for (let a = 0; a < 6.28; a += 0.12) { if (Math.sin(a) > 0.55) continue; const p = blok(0.14, 0.9, 0.06, hek, Math.cos(a) * 8.6, 0.45, Math.sin(a) * 8.6); p.rotation.y = -a; g.add(p); }
+  const strip = ctex(128, (x, s) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#ffffff' : '#e8453c'; x.fillRect(0, i * 16, s, 16); } }); strip.encoding = THREE.sRGBEncoding;
+  [-3, 0, 3].forEach((x, i) => {
+    const c = ['#e8453c', '#2f8fe8', '#ffc83d'][i];
+    [-2.2, -0.8].forEach(z => { g.add(cil(0.05, 0.05, 1.1, '#ffffff', x, 0.55, z, 10)); g.add(cil(0.18, 0.18, 0.06, c, x, 0.03, z)); });
+    const bar = cil(0.04, 0.04, 1.4, M('#ffffff', { map: strip }), x, 0.62, -1.5, 12); bar.rotation.x = Math.PI / 2; g.add(bar);
+  });
+  const tun = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 4, 32, 1, true), M('#2f6fd8', { side: THREE.DoubleSide, roughness: 0.6 })); tun.rotation.z = Math.PI / 2; tun.position.set(2, 0.88, -5); tun.castShadow = true; g.add(tun);
+  for (let x = 0; x <= 4; x += 0.5) { const r = mesh(new THREE.TorusGeometry(0.91, 0.03, 6, 32), x % 4 ? '#2558b0' : '#ffc83d', x, 0.88, -5); r.rotation.y = Math.PI / 2; g.add(r); }
+  [-1, -2, -3, -4, -5].forEach(x => { const p = cil(0.04, 0.04, 1.2, M('#ffffff', { map: strip }), x, 0.6, -5, 10); g.add(p); });
+  const bord = new THREE.Group(); bord.position.set(-6.8, 0, -8.5); bord.rotation.y = 0.5;
+  bord.add(blok(0.12, 2, 0.12, '#7b5236', -0.9, 1, 0)); bord.add(blok(0.12, 2, 0.12, '#7b5236', 0.9, 1, 0));
+  bord.add(mesh(new THREE.PlaneGeometry(2.2, 1.1), M('#ffffff', { map: tekstBord('Honden\nspeeltuin', '#ffffff', '#2f8fe8', 2) }), 0, 1.6, 0.07)); g.add(bord);
+  [[-11, -7], [-13, 2], [12, -6], [11, 6], [-4, -12], [5, -13]].forEach(([x, z]) => boom(g, x, z, 1.3));
+  vriend = maakHond({ kleur: '#4b4b4f', vacht: 'krul', oor: 'hang', staart: 'pom', scale: 0.85, halsband: '#e8453c' }); vriend.root.position.set(3, 0, 1.5); vriend.doel = new THREE.Vector3(3, 0, 1.5); g.add(vriend.root);
+});
+
+place('dierenarts', { bg: '#dff3ee', dichtbij: true }, g => {
+  kamer(g, M('#ffffff', { map: TEX.tegel, roughness: 0.4 }), M('#ffffff', { map: TEX.muntgroen, roughness: 1 }), '#ffffff');
+  g.add(mesh(new THREE.PlaneGeometry(1.4, 1.4), M('#ffffff', { map: ctex(256, (x, s) => { x.fillStyle = '#fff'; x.fillRect(0, 0, s, s); x.fillStyle = '#e8453c'; x.fillRect(96, 40, 64, 176); x.fillRect(40, 96, 176, 64); }) }), 0, 3.6, -3.95));
+  g.add(mesh(new THREE.PlaneGeometry(1.6, 2.1), M('#ffffff', { map: tekstBord('Gezond\nblijven!', '#1d2b36', '#ffd9a8', 0.76) }), -4, 3, -3.95));
+  // tafel
+  const staal = M('#c9d3d8', { metalness: 0.6, roughness: 0.3 });
+  g.add(blok(2.2, 0.1, 1.3, staal, 0, 1.0, -1.5)); g.add(blok(2.0, 0.03, 1.1, M('#7fc7b4', { roughness: 0.9 }), 0, 1.06, -1.5)); g.add(cil(0.12, 0.12, 1, staal, 0, 0.5, -1.5)); g.add(cil(0.5, 0.5, 0.05, staal, 0, 0.03, -1.5));
+  // kast en balie
+  g.add(blok(1.8, 2.2, 0.7, '#ffffff', 5.5, 1.1, -3.5)); for (let i = 0; i < 3; i++) g.add(blok(1.6, 0.04, 0.6, '#e0e7ea', 5.5, 0.6 + i * 0.6, -3.15));
+  [['#e8453c', 5], ['#22b86a', 5.4], ['#ffc83d', 5.8], ['#2f8fe8', 6.1]].forEach(([c, x], i) => g.add(cil(0.1, 0.1, 0.3, c, x, 0.8 + (i % 2) * 0.6, -3.2)));
+  g.add(blok(3, 1.1, 0.8, '#7fc7b4', -4.5, 0.55, -2.6)); g.add(blok(3.1, 0.08, 0.9, '#ffffff', -4.5, 1.12, -2.6));
+  g.add(cil(0.3, 0.22, 0.55, '#ffffff', 6, 0.27, 0)); g.add(bol(0.5, M('#3f9a4b', { bumpMap: TEX.krul, bumpScale: 0.05 }), 6, 1, 0));
+  // dierenarts
+  const v = new THREE.Group(); v.position.set(1.9, 0, -2.1); v.rotation.y = -0.7;
+  [-0.15, 0.15].forEach(x => v.add(cil(0.11, 0.1, 0.8, '#2c4f7c', x, 0.4, 0)));
+  v.add(cil(0.33, 0.42, 1.25, M('#ffffff', { roughness: 0.9 }), 0, 1.3, 0)); v.add(bol(1, '#ffffff', 0, 1.92, 0, 0.36, 0.14, 0.3));
+  [-1, 1].forEach(s => { const arm = cil(0.08, 0.09, 0.9, '#ffffff', s * 0.4, 1.4, 0.1); arm.rotation.z = s * 0.15; arm.rotation.x = -0.4; v.add(arm); v.add(bol(0.08, '#f2c9a0', s * 0.46, 0.98, 0.3)); });
+  v.add(bol(0.26, '#f2c9a0', 0, 2.25, 0)); v.add(bol(1, '#4a2f1d', 0, 2.36, -0.04, 0.27, 0.18, 0.27));
+  [-0.09, 0.09].forEach(x => v.add(bol(0.03, '#111111', x, 2.28, 0.23)));
+  const st = mesh(new THREE.TorusGeometry(0.16, 0.02, 6, 20, Math.PI), '#333333', 0, 1.82, 0.22); st.rotation.z = Math.PI; v.add(st);
+  g.add(v);
+});
+
+
+const asielHonden = [];
+place('asiel', { bg: '#f6ecd9', dichtbij: true }, g => {
+  kamer(g, M('#f1e6d2', { map: TEX.tegel, roughness: 0.5 }), M('#ffffff', { map: TEX.behang, roughness: 1 }), '#ffffff');
+  const bord = mesh(new THREE.PlaneGeometry(4, 1), M('#ffffff', { map: tekstBord('Dierenasiel', '#ffffff', '#e8453c', 4) }), 0, 4.1, -3.94); bord.scale.y = 1; g.add(bord);
+  RASSEN.forEach((r, i) => {
+    const x = (i - 2) * 2.3;
+    [-1.12, 1.12].forEach(d => g.add(blok(0.1, 1.9, 1.6, '#c98a55', x + d, 0.95, -3.2)));
+    g.add(blok(2.2, 0.1, 0.45, '#c98a55', x, 2.25, -3.78));
+    g.add(cil(0.75, 0.75, 0.12, M(['#f3d1dc', '#cfe6ff', '#d8f1ea', '#fff0c2', '#e8dcff'][i], { roughness: 1 }), x, 0.06, -3.05, 32));
+    const plaat = mesh(new THREE.PlaneGeometry(1.4, 0.45), M('#ffffff', { map: tekstBord(r.naam, '#1d2b36', '#ffffff', 3.1) }), x, 2.65, -3.95); plaat.scale.y = 1; g.add(plaat);
+    const h = maakHond(r); h.root.position.set(x, 0.12, -2.75); g.add(h.root);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.88, 40), new THREE.MeshBasicMaterial({ color: '#ff6b57', transparent: true, opacity: 0 })); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.135, -2.75); g.add(ring);
+    asielHonden.push({ r, d: h, ring, x });
+  });
+  [-6.3, 6.3].forEach(x => { g.add(cil(0.3, 0.22, 0.55, '#c96f4a', x, 0.27, -1.3)); g.add(bol(0.5, M('#3f9a4b', { bumpMap: TEX.krul, bumpScale: 0.05 }), x, 1, -1.3)); });
+});
+
+/* ---------- obstakels (x, z, straal) ---------- */
+const OBST = {
+  thuis: [[-1.7, -3.1, 0.75], [-0.6, -3.1, 0.75], [0.5, -3.1, 0.75], [-5.6, -3, 0.4], [3.8, -1.6, 0.8], [5, -1.6, 0.8], [6, -3.3, 0.5], [-4.2, -1, 1.15], [-2.2, 2.8, 0.35], [-1.3, 3, 0.35]],
+  park: PARKBOMEN.map(([x, z]) => [x, z, 0.45]).concat([[5, 2.5, 2.55], [-3.6, -2.6, 0.6], [-2.4, -2.6, 0.6], [2.5, -3.5, 0.25], [-5, 3, 0.25]]),
+  speeltuin: [-3, 0, 3].flatMap(x => [[x, -2.2, 0.3], [x, -1.5, 0.3], [x, -0.8, 0.3]]).concat([0, 1, 2, 3, 4].map(x => [x, -5, 1]), [-1, -2, -3, -4, -5].map(x => [x, -5, 0.2])),
+  dierenarts: [[-0.6, -1.5, 0.8], [0.6, -1.5, 0.8], [5.5, -3.5, 1], [-5.5, -2.6, 0.6], [-4.5, -2.6, 0.6], [-3.5, -2.6, 0.6], [6, 0, 0.5], [1.9, -2.1, 0.6]],
+  asiel: []
+};
+const GRENS = { thuis: { x: [-6.3, 6.3], z: [-3.3, 7] }, dierenarts: { x: [-6.3, 6.3], z: [-3.3, 7] }, park: { r: 12 }, speeltuin: { r: 7.6 }, asiel: { x: [-6, 6], z: [-2, 6] } };
+
+/* ---------- emoties en deeltjes ---------- */
+function tex(draw) { const c = document.createElement('canvas'); c.width = c.height = 128; draw(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; }
+const tekst = (s, kl, size = 60) => x => { x.font = `900 ${size}px Nunito,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 12; x.strokeStyle = '#fff'; x.strokeText(s, 64, 66); x.fillStyle = kl; x.fillText(s, 64, 66); };
+const ballon = s => x => { x.fillStyle = '#fff'; x.beginPath(); if (x.roundRect) x.roundRect(4, 20, 120, 70, 26); else x.rect(4, 20, 120, 70); x.moveTo(40, 86); x.lineTo(30, 116); x.lineTo(64, 86); x.fill(); x.font = '900 32px Nunito,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#1d2b36'; x.fillText(s, 64, 56); };
+const vorm = (kl, pad) => x => { x.fillStyle = kl; x.strokeStyle = '#fff'; x.lineWidth = 10; x.beginPath(); pad(x); x.closePath(); x.stroke(); x.fill(); };
+let TX = {};
+function maakTex() {
+  TX = {
+    hart: tex(vorm('#ff4f6d', x => { x.moveTo(64, 112); x.bezierCurveTo(4, 70, 14, 10, 64, 42); x.bezierCurveTo(114, 10, 124, 70, 64, 112); })),
+    ster: tex(vorm('#ffc83d', x => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 24 : 56, a = -Math.PI / 2 + i * Math.PI / 5; x.lineTo(64 + Math.cos(a) * r, 66 + Math.sin(a) * r); } })),
+    traan: tex(vorm('#4fb3ff', x => { x.moveTo(64, 14); x.bezierCurveTo(100, 64, 100, 112, 64, 112); x.bezierCurveTo(28, 112, 28, 64, 64, 14); })),
+    zzz: tex(tekst('Zzz', '#5a7bd8')), vraag: tex(tekst('?', '#ff6b57', 96)),
+    woef: tex(ballon('Woef!')), honger: tex(ballon('Honger!')), moe: tex(ballon('Moe...')), vies: tex(ballon('Bah!')), saai: tex(ballon('Spelen?')), ziek: tex(ballon('Au...'))
+  };
+}
+const sprites = [], deeltjes = [], V = new THREE.Vector3();
+function emote(k) {
+  if (!TX[k]) return;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TX[k], transparent: true, depthTest: false }));
+  D.head.getWorldPosition(V); s.position.copy(V).add(new THREE.Vector3(rnd(-0.25, 0.25), 0.65, 0));
+  s.scale.setScalar(0.6); s.renderOrder = 10; scene.add(s); sprites.push({ s, t: 0, life: 1.7 });
+}
+function puff(soort, n) {
+  D.inner.getWorldPosition(V); V.y += 0.3;
+  for (let i = 0; i < n; i++) {
+    const c = { bel: '#ffffff', glans: '#ffe14d', druppel: '#6cc4ff' }[soort];
+    const m = new THREE.Mesh(SG, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: soort === 'bel' ? 0.7 : 1 }));
+    m.scale.setScalar(soort === 'bel' ? rnd(0.06, 0.14) : 0.04);
+    m.position.copy(V).add(new THREE.Vector3(rnd(-0.45, 0.45), rnd(0, 0.6), rnd(-0.45, 0.45)));
+    const v = soort === 'bel' ? new THREE.Vector3(0, rnd(0.5, 0.9), 0) : soort === 'glans' ? new THREE.Vector3(rnd(-0.75, 0.75), rnd(1, 2), rnd(-0.75, 0.75)) : new THREE.Vector3(rnd(-2, 2), rnd(1.5, 3.5), rnd(-2, 2));
+    scene.add(m); deeltjes.push({ m, v, t: 0, life: soort === 'bel' ? 1.8 : 1, val: soort === 'druppel' });
+  }
+}
+const bal = bol(0.13, M('#c8f03c', { roughness: 0.7, bumpMap: TEX.krul, bumpScale: 0.01 })); bal.visible = false; scene.add(bal);
+
+/* ---------- beweging ---------- */
+let mover = null, anim = null, targetYaw = 0, carry = false, rennen = false, slaapt = false, samen = false, idle = 0;
+const tweens = [];
+const tween = (dur, fn) => new Promise(res => tweens.push({ t: 0, dur, fn, res }));
+const wacht = s => tween(s, () => {});
+function moveTo(p, speed = 2.4) {
+  return new Promise(res => {
+    const from = D.root.position.clone(), to = new THREE.Vector3(p.x, p.y || 0, p.z);
+    const dist = Math.hypot(to.x - from.x, to.z - from.z);
+    if (dist > 0.05) targetYaw = Math.atan2(to.x - from.x, to.z - from.z);
+    mover = { from, to, t: 0, dur: Math.max(0.2, dist / speed), jump: p.jump || 0, res };
+  });
+}
+async function pad(pts, speed) { for (const p of pts) await moveTo(p, speed); }
+async function kijk(x, z) { targetYaw = Math.atan2(x - D.root.position.x, z - D.root.position.z); await wacht(0.3); }
+const kijkCam = () => kijk(cam.position.x, cam.position.z);
+const play = (name, dur) => new Promise(res => { anim = { name, t: 0, dur, res }; });
+const lerpAng = (a, b, k) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
+const sm = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
+
+const cur = { iy: 0, irx: 0, hrx: 0, hry: 0, hrz: 0, L: [0, 0, 0, 0], eye: 1, ta: 0.5 };
+function pose(dt, t) {
+  const P = { iy: 0, irx: 0, irz: 0, iry: 0, hrx: 0, hry: 0, hrz: 0, L: [0, 0, 0, 0], eye: 1, tw: 6, ta: 0.5, tong: false };
+  if (mover || rennen || handLoop) { const sw = Math.sin(t * 13) * 0.65; P.L = [sw, -sw, -sw, sw]; P.iy = Math.abs(Math.sin(t * 13)) * 0.045; P.tw = 14; P.tong = rennen; }
+  else { P.iy = Math.sin(t * 2) * 0.01; P.hry = Math.sin(t * 0.7) * 0.25; }
+  if (mover && mover.jump) P.L = [-0.9, -0.9, 0.9, 0.9];
+  if (S.stats.gezond < 30) { P.ta = 0.12; P.hrx = 0.25; }
+  if (anim) {
+    const a = anim, p = a.t / a.dur, e = Math.max(0, Math.min(1, a.t / 0.25, (a.dur - a.t) / 0.25));
+    const zit = () => { P.irx = -0.5 * e; P.iy = -0.14 * e; P.L = [0.5 * e, 0.5 * e, -1.2 * e, -1.2 * e]; P.hrx = 0.25 * e; };
+    switch (a.name) {
+      case 'eten': P.irx = 0.3 * e; P.hrx = 0.7 * e + Math.sin(t * 14) * 0.08 * e; P.L = [0.3 * e, 0.3 * e, 0, 0]; P.tw = 10; break;
+      case 'zit': case 'controle': zit(); break;
+      case 'pootje': zit(); if (p > 0.25 && p < 0.85) P.L[1] = -1.3 + Math.sin(t * 10) * 0.2; break;
+      case 'liggen': P.iy = -0.4 * e; P.L = [-1.45 * e, -1.45 * e, -1.35 * e, -1.35 * e]; break;
+      case 'slapen': P.iy = -0.4 * e; P.L = [-1.45 * e, -1.45 * e, -1.35 * e, -1.35 * e]; P.hrx = 0.45 * e; P.hry = 0; P.eye = 0.12; P.tw = 0.5; P.ta = 0.1; break;
+      case 'rol': { const q = sm((p - 0.15) / 0.7); P.irz = q * Math.PI * 2; P.iy = Math.sin(Math.PI * p) * 0.25 - 0.12 * e; P.L = [-1 * e, -1 * e, -1 * e, -1 * e]; break; }
+      case 'draai': { P.iry = sm(p) * Math.PI * 2; const sw = Math.sin(t * 14) * 0.6; P.L = [sw, -sw, -sw, sw]; P.tw = 16; break; }
+      case 'spring': { const q = Math.max(0, Math.min(1, (p - 0.15) / 0.7)), k = Math.sin(Math.PI * q); P.iy = k * 1.3; P.irx = -0.3 * k; P.L = [-0.9 * k, -0.9 * k, 0.9 * k, 0.9 * k]; break; }
+      case 'opzitten': { const w = Math.sin(t * 8) * 0.25 * e; P.irx = -1.05 * e; P.iy = 0.05 * e; P.L = [-1.2 * e + w, -1.2 * e - w, 1.05 * e, 1.05 * e]; P.hrx = 0.85 * e; P.tong = true; break; }
+      case 'blaf': P.hrx = -0.3 * Math.abs(Math.sin(p * Math.PI * 3)); P.irx = -0.1 * e; P.tong = true; P.tw = 16; break;
+      case 'dood': P.irz = Math.PI / 2 * e; P.iy = -0.22 * e; P.L = [-0.4 * e, -0.4 * e, 0.4 * e, 0.4 * e]; P.eye = e > 0.5 ? 0.12 : 1; P.tong = e > 0.5; P.tw = 0; break;
+      case 'schudden': P.irz = Math.sin(t * 38) * 0.3 * e; P.hry = Math.sin(t * 38) * 0.45 * e; break;
+      case 'blij': P.iy = Math.abs(Math.sin(t * 11)) * 0.22 * e; P.tw = 22; P.ta = 0.7; P.tong = true; break;
+      case 'knuffel': P.hrz = 0.3 * e; P.eye = 0.2; P.tw = 18; P.ta = 0.7; P.iy = -0.05 * e; break;
+      case 'verdrietig': P.hrx = 0.5 * e; P.ta = 0.1; P.tw = 1; P.L = [0.2 * e, 0.2 * e, 0, 0]; break;
+      case 'snuffel': P.irx = 0.3 * e; P.hrx = 0.8 * e; P.hry = Math.sin(t * 5) * 0.4 * e; P.tw = 10; break;
+      case 'huh': zit(); P.hrz = 0.45 * e; break;
+      case 'krabben': { P.irx = -0.5 * e; P.iy = -0.14 * e; P.L = [0.5 * e, 0.5 * e, -1.2 * e, (-1.7 + Math.sin(t * 32) * 0.35) * e]; P.hrz = 0.35 * e; P.hrx = 0.1 * e; P.eye = 0.4; break; }
+      case 'jaag': { P.iry = sm(p) * Math.PI * 4; const sw = Math.sin(t * 16) * 0.7; P.L = [sw, -sw, -sw, sw]; P.tw = 26; P.ta = 0.8; P.hry = 0.5; P.tong = true; break; }
+      case 'buig': P.irx = 0.45 * e; P.iy = -0.1 * e; P.L = [-1.1 * e, -1.1 * e, -0.2 * e, -0.2 * e]; P.hrx = -0.4 * e; P.tw = 24; P.ta = 0.8; P.tong = true; break;
+      case 'zwem': { const sw = Math.sin(t * 10) * 0.8; P.L = [sw, -sw, -sw, sw]; P.hrx = -0.3; P.tw = 12; break; }
+    }
+  }
+  const k = 1 - Math.exp(-dt * 14);
+  for (const n of ['iy', 'irx', 'hrx', 'hry', 'hrz', 'eye', 'ta']) cur[n] += (P[n] - cur[n]) * k;
+  for (let i = 0; i < 4; i++) { cur.L[i] += (P.L[i] - cur.L[i]) * k; D.legs[i].rotation.x = cur.L[i]; }
+  D.inner.position.y = 0.55 + cur.iy; D.inner.rotation.set(cur.irx, P.iry, P.irz);
+  D.head.rotation.set(cur.hrx, cur.hry, cur.hrz);
+  const blink = (t % 4) < 0.12 ? 0.1 : 1;
+  D.eyes.forEach(e => e.scale.y = Math.min(cur.eye, blink));
+  D.tail.rotation.set(-0.3, Math.sin(t * P.tw) * cur.ta, 0);
+  D.tong.visible = P.tong;
+  D.vlek.forEach(v => v.visible = S.stats.schoon < 35);
+}
+
+/* ---------- route om obstakels heen ---------- */
+const OPV = 0.45;
+function duwUit(p) {
+  for (let k = 0; k < 3; k++) {
+    for (const [x, z, r] of OBST[S.plek] || []) { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz), R = r + OPV; if (d < R) { if (d < 0.001) p.x = x + R; else { p.x = x + dx / d * R; p.z = z + dz / d * R; } } }
+    const G = GRENS[S.plek];
+    if (G.r) { const d = Math.hypot(p.x, p.z); if (d > G.r) { p.x *= G.r / d; p.z *= G.r / d; } }
+    else { p.x = Math.max(G.x[0], Math.min(G.x[1], p.x)); p.z = Math.max(G.z[0], Math.min(G.z[1], p.z)); }
+  }
+  return p;
+}
+function eersteBotsing(a, b) {
+  let best = null, bt = 2; const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz; if (l2 < 1e-6) return null;
+  for (const o of OBST[S.plek] || []) {
+    const [x, z, r] = o, R = r + OPV - 0.02;
+    if (Math.hypot(a.x - x, a.z - z) < R) continue;
+    const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+    if (Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < R && t < bt) { bt = t; best = o; }
+  }
+  return best;
+}
+function plan(doel) {
+  const pts = []; let a = { x: D.root.position.x, z: D.root.position.z }; const b = duwUit({ x: doel.x, z: doel.z });
+  for (let i = 0; i < 8; i++) {
+    const o = eersteBotsing(a, b); if (!o) break;
+    const [x, z, r] = o, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l;
+    const kant = (x - a.x) * nx + (z - a.z) * nz > 0 ? -1 : 1, R = r + OPV + 0.3;
+    const p = duwUit({ x: x + nx * kant * R - dx / l * 0.2, z: z + nz * kant * R - dz / l * 0.2 });
+    pts.push(p); a = p;
+  }
+  pts.push(b); return pts;
+}
+async function loop(doel, speed = 2.4) { for (const p of plan(doel)) await moveTo(p, speed); }
+
+/* ---------- geluid ---------- */
+let AC = null, NB = null, master = null;
+function audio() {
+  try {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = 0.9; const comp = AC.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; master.connect(comp).connect(AC.destination);
+      NB = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+}
+const aan = () => AC && S.geluid && AC.state === 'running';
+const toon = () => rasVan(S.ras).toon;
+function env(g, t, a, piek, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(piek, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+function osc(type, f0, f1, t, dur, piek, filt) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  env(g, t, Math.min(0.02, dur / 4), piek, dur); let n = o;
+  if (filt) { const f = AC.createBiquadFilter(); f.type = filt[0]; f.frequency.value = filt[1]; f.Q.value = filt[2] || 1; o.connect(f); n = f; }
+  n.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.08); return o;
+}
+function ruis(t, dur, piek, type, f0, f1, q = 1) {
+  const s = AC.createBufferSource(); s.buffer = NB; const f = AC.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q;
+  const g = AC.createGain(); env(g, t, Math.min(0.02, dur / 4), piek, dur); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.08);
+}
+let DIST = null;
+function woef(t, p, dur, vol) {
+  vol *= 0.32;
+  if (!DIST) { DIST = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; DIST[i] = Math.tanh(3.5 * x); } }
+  const bron = AC.createOscillator(); bron.type = 'sawtooth';
+  bron.frequency.setValueAtTime(260 * p, t); bron.frequency.linearRampToValueAtTime(470 * p, t + 0.03); bron.frequency.exponentialRampToValueAtTime(230 * p, t + dur);
+  const bron2 = AC.createOscillator(); bron2.type = 'square'; bron2.frequency.setValueAtTime(131 * p, t); bron2.frequency.linearRampToValueAtTime(236 * p, t + 0.03); bron2.frequency.exponentialRampToValueAtTime(116 * p, t + dur);
+  const b2g = AC.createGain(); b2g.gain.value = 0.35;
+  const nz = AC.createBufferSource(); nz.buffer = NB; const ng = AC.createGain(); ng.gain.setValueAtTime(0.6, t); ng.gain.exponentialRampToValueAtTime(0.15, t + 0.05);
+  const mix = AC.createGain(); bron.connect(mix); bron2.connect(b2g).connect(mix); nz.connect(ng).connect(mix);
+  const sh = AC.createWaveShaper(); sh.curve = DIST;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
+  lp.frequency.setValueAtTime(500 * p, t); lp.frequency.linearRampToValueAtTime(2600 * p, t + 0.025); lp.frequency.exponentialRampToValueAtTime(700 * p, t + dur);
+  const f1 = AC.createBiquadFilter(); f1.type = 'peaking'; f1.frequency.value = 600 * p; f1.Q.value = 1.8; f1.gain.value = 9;
+  const f2 = AC.createBiquadFilter(); f2.type = 'peaking'; f2.frequency.value = 1700 * p; f2.Q.value = 2.5; f2.gain.value = 6;
+  const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+  const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.setValueAtTime(vol, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  mix.connect(sh).connect(lp).connect(f1).connect(f2).connect(hp).connect(g).connect(master);
+  [bron, bron2].forEach(o => { o.start(t); o.stop(t + dur + 0.05); }); nz.start(t, Math.random()); nz.stop(t + dur + 0.05);
+}
+const SND = {
+  blaf(n = 2) { if (!aan()) return; const p = toon(), t = AC.currentTime; for (let i = 0; i < n; i++) woef(t + i * rnd(0.3, 0.38), p * (i % 2 ? 0.93 : 1) * rnd(0.97, 1.03), 0.19, 0.55); },
+  yip() { if (!aan()) return; const p = toon(), t = AC.currentTime; woef(t, p * 1.5, 0.1, 0.35); woef(t + 0.16, p * 1.6, 0.09, 0.3); },
+  jank() {
+    if (!aan()) return; const p = toon(), t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(700 * p, t); o.frequency.linearRampToValueAtTime(1150 * p, t + 0.35); o.frequency.linearRampToValueAtTime(780 * p, t + 0.85);
+    l.frequency.value = 7; lg.gain.value = 22; l.connect(lg).connect(o.frequency); env(g, t, 0.08, 0.14, 0.8); o.connect(g).connect(master); o.start(t); l.start(t); o.stop(t + 1); l.stop(t + 1);
+  },
+  geeuw() { if (!aan()) return; const p = toon(), t = AC.currentTime; osc('sawtooth', 240 * p, 520 * p, t, 0.45, 0.12, ['lowpass', 900]); osc('sawtooth', 520 * p, 190 * p, t + 0.45, 0.6, 0.1, ['lowpass', 700]); },
+  snurk() { if (!aan()) return; const t = AC.currentTime; ruis(t, 0.9, 0.22, 'lowpass', 260, 520, 0.8); ruis(t + 1.1, 0.7, 0.1, 'lowpass', 700, 300, 0.8); },
+  hijg() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 8; i++) ruis(t + i * 0.17, 0.08, 0.09, 'bandpass', 2300, 1800, 1.5); },
+  knabbel(d = 2.4) { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < d * 7; i++) ruis(t + i / 7 + rnd(0, 0.05), 0.04, 0.25, 'highpass', 2600, 1500, 1); },
+  slurp(d = 1.8) { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < d * 6; i++) osc('sine', 750, 300, t + i / 6, 0.07, 0.14); },
+  plons() { if (!aan()) return; const t = AC.currentTime; ruis(t, 0.7, 0.45, 'lowpass', 4000, 250, 0.8); ruis(t + 0.05, 0.3, 0.15, 'highpass', 3000, 1500, 0.7); },
+  spat() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 6; i++) ruis(t + i * 0.12, 0.1, 0.12, 'bandpass', 3000, 1500, 1); },
+  bubbel() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 4; i++) osc('sine', rnd(500, 1200), rnd(1500, 2500), t + i * 0.07 + rnd(0, 0.05), 0.06, 0.06); },
+  swoesh() { if (!aan()) return; const t = AC.currentTime; ruis(t, 0.35, 0.25, 'bandpass', 500, 2600, 2); },
+  stuiter() { if (!aan()) return; const t = AC.currentTime; [0, 0.28, 0.48].forEach((d, i) => osc('sine', 180, 90, t + d, 0.08, 0.3 / (i + 1))); },
+  ding() { if (!aan()) return; const t = AC.currentTime; [1047, 1319, 1568].forEach((f, i) => osc('sine', f, f, t + i * 0.08, 0.5, 0.1)); },
+  oei() { if (!aan()) return; const t = AC.currentTime; osc('triangle', 500, 300, t, 0.25, 0.1); osc('triangle', 380, 220, t + 0.22, 0.3, 0.08); },
+  snuif() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 5; i++) ruis(t + i * 0.13, 0.06, 0.16, 'highpass', 3200, 3000, 0.7); },
+  borstel() { if (!aan()) return; const t = AC.currentTime; for (let i = 0; i < 6; i++) ruis(t + i * 0.35, 0.25, 0.1, 'bandpass', 4200, 2400, 0.8); },
+  hap() { if (!aan()) return; const t = AC.currentTime; ruis(t, 0.05, 0.25, 'highpass', 2000, 2000); },
+  vogel() { if (!aan()) return; const t = AC.currentTime, n = 2 + (Math.random() * 3 | 0), b = rnd(2600, 3400); for (let i = 0; i < n; i++) osc('sine', b, b * rnd(1.2, 1.45), t + i * 0.13, 0.08, 0.035); },
+  klik() { if (!aan()) return; const t = AC.currentTime; osc('sine', 900, 700, t, 0.05, 0.05); }
+};
+
+/* ---------- acties ---------- */
+let busy = false, mikken = null;
+async function doe(fn) {
+  if (busy) { msg('Even wachten...'); return; }
+  busy = true; autoId++; rennen = false; slaapt = false; $('dock').classList.add('wacht');
+  try { await fn(); } catch (e) { console.error(e); }
+  anim = null; rennen = false; carry = false; busy = false; idle = 0; $('dock').classList.remove('wacht'); teken();
+}
+function kan() {
+  if (S.stats.energie < 12) { msg(N() + ' is te moe. Laat hem eerst slapen.'); SND.geeuw(); return false; }
+  if (S.stats.eten < 8) { msg(N() + ' heeft te veel honger. Geef hem eerst eten.'); SND.jank(); return false; }
+  return true;
+}
+const plons = () => { puff('druppel', 18); SND.plons(); };
+async function knuffel() { await kijkCam(); SND.yip(); await play('knuffel', 1.8); emote('hart'); emote('hart'); add('blij', 10); msg(N() + ' vindt dat heerlijk!'); }
+async function opTafel() { await loop({ x: 0, z: -0.2 }); await kijk(0, -1.5); await moveTo({ x: 0, z: -1.5, y: 1.08, jump: 0.7 }, 2); await kijkCam(); }
+async function vanTafel() { await moveTo({ x: 0, z: 0.4, jump: 0.6 }, 2); await kijkCam(); }
+
+const ACT = {
+  thuis: [
+    ['Voeren', 'bak', '#ff9f1c', async () => { await loop({ x: -2.2, z: 2.0 }); await kijk(-2.2, 2.8); spots.voer.visible = true; spots.voer.scale.set(1, 1, 1); tween(2.6, q => spots.voer.scale.set(1 - q * 0.9, 1, 1 - q * 0.9)); SND.knabbel(2.4); await play('eten', 2.6); spots.voer.visible = false; add('eten', 45); add('blij', 5); emote('hart'); msg('Smullen! ' + N() + ' heeft gegeten.'); }],
+    ['Drinken', 'drup', '#2f8fe8', async () => { await loop({ x: -1.3, z: 2.2 }); await kijk(-1.3, 3); SND.slurp(1.8); await play('eten', 2); add('eten', 6); add('blij', 3); msg(N() + ' heeft lekker gedronken.'); }],
+    ['In bad', 'bel', '#3cb8d8', async () => { await loop({ x: 4.4, z: -0.3 }); await kijk(4.4, -1.6); await moveTo({ x: 4.4, z: -1.6, y: 0.3, jump: 0.8 }); SND.plons(); await kijkCam(); await tween(3, () => { if (Math.random() < 0.35) { puff('bel', 2); if (Math.random() < 0.3) SND.bubbel(); } }); await moveTo({ x: 4.4, z: 0, jump: 0.8 }); await kijkCam(); puff('druppel', 18); SND.spat(); await play('schudden', 1.4); S.stats.schoon = 100; add('blij', 4); emote('ster'); msg(N() + ' is weer helemaal schoon!'); }],
+    ['Borstelen', 'borstel', '#9b6bd6', async () => { await kijkCam(); SND.borstel(); await tween(2.2, () => { if (Math.random() < 0.3) puff('glans', 2); }); add('schoon', 20); add('blij', 6); emote('hart'); msg('Mooi geborsteld!'); }],
+    ['Slapen', 'maan', '#5a6fd8', async () => {
+      await loop({ x: -4.2, z: 0.5 }); await kijk(-4.2, -1); await moveTo({ x: -4.2, z: -1, jump: 0.45 }, 2); await kijkCam(); slaapt = true; SND.geeuw();
+      const duur = Math.max(4, Math.min(8, (100 - S.stats.energie) / 13));
+      tween(0.8, q => { hemi.intensity = 0.65 * (1 - 0.5 * q); sun.intensity = 1.6 * (1 - 0.7 * q); });
+      let z = 0.8; tween(duur, q => { add('energie', 0.4); if (q * duur > z) { z += 2; SND.snurk(); } });
+      await play('slapen', duur); S.stats.energie = 100; slaapt = false;
+      await tween(0.6, q => { hemi.intensity = 0.65 * (0.5 + 0.5 * q); sun.intensity = 1.6 * (0.3 + 0.7 * q); });
+      await moveTo({ x: -4.2, z: 0.5, jump: 0.45 }, 2); await kijkCam(); SND.yip(); await play('blij', 1); msg(N() + ' is uitgerust!');
+    }],
+    ['Knuffelen', 'hart', '#ff4f86', knuffel]
+  ],
+  park: [
+    ['Bal gooien', 'bal', '#7cb518', async () => {
+      if (!kan()) return; await loop({ x: 0, z: 2.6 }); await kijkCam();
+      msg(padAan ? 'Mik met de stick en druk op A om te gooien!' : 'Tik op het gras waar de bal heen moet!'); { const q = duwUit({ x: D.root.position.x, z: D.root.position.z - 4 }); mikRing.position.set(q.x, 0.03, q.z); } mikRing.visible = true;
+      const doel = await new Promise(res => { mikken = res; });
+      mikRing.visible = false; mikken = null; if (!doel) return;
+      const p = duwUit({ x: doel.x, z: doel.z });
+      const st = cam.position.clone().lerp(D.root.position, 0.35); st.y = 1.5;
+      bal.visible = true; bal.position.copy(st); SND.swoesh();
+      const hoog = 1.5 + Math.hypot(p.x - st.x, p.z - st.z) * 0.25;
+      await tween(0.95, q => bal.position.set(st.x + (p.x - st.x) * q, st.y * (1 - q) + 0.13 * q + Math.sin(Math.PI * q) * hoog, st.z + (p.z - st.z) * q));
+      SND.stuiter(); SND.blaf(1);
+      const dx = p.x - D.root.position.x, dz = p.z - D.root.position.z, l = Math.hypot(dx, dz) || 1;
+      await loop({ x: p.x - dx / l * 0.4, z: p.z - dz / l * 0.4 }, 5); await kijk(p.x, p.z); SND.hap(); carry = true; await play('blij', 0.4);
+      await loop({ x: 0.3, z: 2.6 }, 4.2); await kijkCam();
+      carry = false; bal.position.set(D.root.position.x, 0.13, D.root.position.z + 0.55); SND.yip();
+      await play('blij', 1.2); emote('hart'); add('blij', 12); add('energie', -6); add('schoon', -3); add('eten', -2); msg('Goed gebracht, ' + N() + '! Nog een keer?');
+    }],
+    ['Wandeling', 'poot', '#c47a3a', async () => {
+      if (!kan()) return; const pts = [];
+      for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 + i / 10 * Math.PI * 2; pts.push({ x: -1 + Math.cos(a) * 4.5, z: -1 + Math.sin(a) * 4.5 }); }
+      for (const p of pts.slice(0, 6)) await loop(p, 2.6);
+      SND.snuif(); await play('snuffel', 1.8);
+      for (const p of pts.slice(6)) await loop(p, 2.6);
+      await loop({ x: 0, z: 2 }); await kijkCam(); SND.hijg();
+      emote('hart'); add('blij', 15); add('energie', -9); add('schoon', -6); add('gezond', 4); msg('Wat een fijne wandeling!');
+    }],
+    ['Snuffelen', 'bloem', '#ff6b9a', async () => { const [x, z] = spots.bloemen[Math.floor(Math.random() * spots.bloemen.length)] || [2, -2]; await loop({ x: x - 0.55, z: z - 0.55 }); await kijk(x, z); SND.snuif(); await play('snuffel', 2.5); emote(Math.random() < 0.5 ? 'hart' : 'ster'); add('blij', 6); msg(N() + ' ruikt aan de bloemen.'); }],
+    ['Zwemmen', 'golf', '#2f8fe8', async () => {
+      if (!kan()) return; await loop({ x: 1.9, z: 2.5 }); await kijk(5, 2.5); await moveTo({ x: 4.6, z: 2.5, y: -0.4, jump: 0.9 }, 3); plons();
+      SND.hijg(); await play('zwem', 2.6); await moveTo({ x: 1.9, z: 2.5, jump: 0.9 }, 3); await kijkCam(); puff('druppel', 18); SND.spat(); await play('schudden', 1.4);
+      emote('hart'); add('blij', 15); add('energie', -8); add('schoon', -5); msg('Plons! ' + N() + ' heeft gezwommen.');
+    }],
+    ['Knuffelen', 'hart', '#ff4f86', knuffel]
+  ],
+  speeltuin: [
+    ['Parcours', 'vlag', '#e8453c', async () => {
+      if (!kan()) return; await loop({ x: -5.5, z: -0.2 }); await kijk(-5.5, -1.5);
+      const P = [{ x: -5.5, z: -1.5 }];
+      [-3, 0, 3].forEach(hx => P.push({ x: hx - 0.9, z: -1.5 }, { x: hx + 0.9, z: -1.5, jump: 0.9 }));
+      P.push({ x: 5.6, z: -1.5 }, { x: 5.6, z: -5 }, { x: 4.5, z: -5 }, { x: -0.5, z: -5 });
+      [-1.5, -2.5, -3.5, -4.5].forEach((x, i) => P.push({ x, z: -5 + (i % 2 ? 0.55 : -0.55) }));
+      P.push({ x: -5.6, z: -5 }, { x: -6.2, z: -2.5 }, { x: -3.5, z: 1.5 }, { x: 0, z: 1.5 });
+      SND.blaf(1); await pad(P, 3.6); await kijkCam(); SND.hijg(); await play('blij', 1.4); emote('ster'); SND.ding(); S.sterren += 2;
+      add('blij', 20); add('energie', -14); add('eten', -5); add('gezond', 5); msg('Parcours gehaald! +2 sterren');
+    }],
+    ['Hindernis', 'horde', '#ffb000', async () => { if (!kan()) return; await loop({ x: -4.3, z: -1.5 }); await kijk(0, -1.5); await moveTo({ x: -1.7, z: -1.5, jump: 1 }, 3.4); await loop({ x: 0, z: 1.5 }); await kijkCam(); emote('ster'); SND.ding(); S.sterren++; add('blij', 8); add('energie', -5); msg('Hup! Eroverheen.'); }],
+    ['Tunnel', 'tunnel', '#2f6fd8', async () => { if (!kan()) return; await loop({ x: 5.2, z: -3.4 }); await moveTo({ x: 5, z: -5 }); await kijk(0, -5); await moveTo({ x: -0.8, z: -5 }, 3.6); await loop({ x: 0, z: 1.5 }); await kijkCam(); SND.yip(); emote('hart'); add('blij', 8); add('energie', -5); msg('Door de tunnel!'); }],
+    ['Spelen met Max', 'vrienden', '#7a5cd6', async () => {
+      if (!kan()) return; samen = true; const cz = 2.4, pa = Math.atan2(D.root.position.z - cz, D.root.position.x);
+      await moveTo({ x: Math.cos(pa) * 2.2, z: cz + Math.sin(pa) * 2.2 }, 3); rennen = true; let h = 0; SND.blaf(2);
+      await tween(5, q => { const a = pa + q * Math.PI * 4; D.root.position.set(Math.cos(a) * 2.2, 0, cz + Math.sin(a) * 2.2); targetYaw = Math.atan2(-Math.sin(a), Math.cos(a)); const b = a - 0.9; vriend.root.position.set(Math.cos(b) * 2.2, 0, cz + Math.sin(b) * 2.2); vriend.root.rotation.y = Math.atan2(-Math.sin(b), Math.cos(b)); if (q > h) { h += 0.25; emote('hart'); if (Math.random() < 0.5) SND.yip(); } });
+      rennen = false; samen = false; vriend.doel.set(3, 0, 1.5); await kijkCam(); SND.hijg(); await play('blij', 1.2);
+      add('blij', 18); add('energie', -10); add('eten', -4); msg(N() + ' en Max zijn vrienden!');
+    }],
+    ['Knuffelen', 'hart', '#ff4f86', knuffel]
+  ],
+  dierenarts: [
+    ['Controle', 'steth', '#22b86a', async () => { await opTafel(); await play('controle', 2.6); const was = S.stats.gezond; add('gezond', 20); emote('ster'); SND.ding(); msg(was < 40 ? 'De dokter geeft ' + N() + ' medicijn. Het gaat al beter!' : N() + ' is kerngezond!'); await vanTafel(); }],
+    ['Prikje', 'spuit', '#2f8fe8', async () => { await opTafel(); emote('traan'); SND.jank(); await play('verdrietig', 1.6); S.stats.gezond = 100; SND.yip(); await play('blij', 1.2); emote('hart'); S.sterren++; add('blij', 4); msg('Wat dapper! ' + N() + ' is weer helemaal gezond.'); await vanTafel(); }],
+    ['Tanden', 'tand', '#3cb8d8', async () => { await kijkCam(); SND.borstel(); await tween(2, () => { if (Math.random() < 0.3) puff('glans', 2); }); add('gezond', 8); add('schoon', 5); emote('ster'); msg('Stralende tanden!'); }],
+    ['Snoepje', 'bot', '#c47a3a', async () => { await kijkCam(); SND.hap(); SND.knabbel(0.8); await play('blij', 1.3); SND.yip(); emote('hart'); add('blij', 8); add('eten', 5); msg('Een snoepje van de dokter!'); }]
+  ]
+};
+
+async function truc(k, naam, dur) {
+  if (!kan()) return; await kijkCam();
+  const lv = S.trucs[k] || 0;
+  const kans = 0.45 + lv * 0.12 + (S.stats.blij > 60 ? 0.1 : 0) - (S.stats.gezond < 30 ? 0.3 : 0) + (S.ras === 'rocky' ? 0.12 : 0);
+  if (Math.random() < kans) {
+    if (k === 'blaf') SND.blaf(3);
+    await play(k, dur); emote('ster'); SND.ding(); S.sterren++;
+    if (lv < 5) S.trucs[k] = lv + 1;
+    add('blij', 6); add('energie', -4);
+    msg(lv === 4 ? N() + ' kan nu "' + naam + '" perfect!' : 'Goed zo, ' + N() + '!');
+  } else {
+    emote('vraag'); SND.oei(); await play('huh', 1.4); add('energie', -2); msg(N() + ' snapt het nog niet. Probeer nog eens!');
+  }
+}
+
+/* ---------- interface ---------- */
+let toastT, tab = 'zorg', keuze = 0;
+function msg(s) { const m = $('msg'); m.textContent = s; m.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove('on'), 3000); }
+const OMTREK = 2 * Math.PI * 20;
+function tekenStats() {
+  $('stats').innerHTML = STATS.map(([k, l, c, ic]) => `<div class="st" id="s-${k}"><div class="ring"><svg class="r" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="5"/><circle cx="24" cy="24" r="20" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${OMTREK}" stroke-dashoffset="0" style="transition:stroke-dashoffset .5s"/></svg><div class="ic" style="color:${c}">${svg(ic, 20)}</div></div><b>${l}</b></div>`).join('');
+}
+function updStats() {
+  for (const [k] of STATS) { const el = $('s-' + k); el.querySelectorAll('circle')[1].style.strokeDashoffset = OMTREK * (1 - S.stats[k] / 100); el.classList.toggle('laag', S.stats[k] < 25 && !!S.ras); el.title = Math.round(S.stats[k]) + '%'; }
+  const nv = Math.floor(S.sterren / 10) + 1;
+  $('niveau').textContent = S.ras ? (stage.clientWidth < 500 ? '' : rasVan(S.ras).ras + ' · ') + 'Niveau ' + nv : 'Kies een hond';
+  $('sterren').textContent = S.sterren + (S.sterren === 1 ? ' ster' : ' sterren'); $('xp').style.width = (S.sterren % 10) * 10 + '%';
+  $('mute').innerHTML = svg(S.geluid ? 'luid' : 'stil', 20); $('mute').setAttribute('aria-pressed', String(!S.geluid));
+}
+function teken() {
+  const lijst = S.ras ? PLEKKEN : PLEKKEN.filter(p => p[0] === 'asiel');
+  $('plekken').innerHTML = lijst.map(([k, l, ic]) => `<button data-p="${k}" class="${S.plek === k ? 'on' : ''}" aria-label="${l}">${svg(ic, 18)}<span>${l}</span></button>`).join('');
+  const asiel = S.plek === 'asiel';
+  $('tabs').style.display = asiel ? 'none' : '';
+  $('tab-zorg').classList.toggle('on', tab === 'zorg'); $('tab-truc').classList.toggle('on', tab === 'truc');
+  if (asiel) {
+    const r = RASSEN[keuze], eigen = S.ras === r.id;
+    $('knoppen').innerHTML = `<div class="adopt"><button class="pijl" data-k="-1" aria-label="Vorige hond">${svg('links', 22)}</button><div class="info"><h2>${r.naam}</h2><p class="ras">${r.ras}</p><p>${r.tekst}</p></div><button class="pijl" data-k="1" aria-label="Volgende hond">${svg('rechts', 22)}</button><button class="adopteer" data-adopt="1" ${eigen ? 'disabled' : ''}>${eigen ? 'Dit is jouw hond' : 'Adopteer ' + r.naam}</button></div>`;
+  } else {
+    $('knoppen').innerHTML = tab === 'zorg'
+      ? ACT[S.plek].map(([l, ic, c], i) => `<button data-a="${i}"><span class="ic" style="background:${c}">${svg(ic, 22, '#fff')}</span>${l}</button>`).join('')
+      : TRUCS.map(([k, l]) => { const lv = S.trucs[k] || 0; return `<button data-t="${k}" aria-label="${l}, niveau ${lv} van 5"><span class="ic" style="background:#ffb000">${svg('ster', 22, '#fff')}</span>${l}<small>${'●'.repeat(lv)}${'○'.repeat(5 - lv)}</small></button>`; }).join('');
+  }
+  updStats();
+}
+function kies(i) { keuze = (i + RASSEN.length) % RASSEN.length; teken(); const h = asielHonden[keuze]; h.sprong = 0; SND.blaf.call(null, 1); }
+function adopteer() {
+  const r = RASSEN[keuze], eerste = !S.ras;
+  S.ras = r.id; S.naam = r.naam; $('naam').value = S.naam; zetHond(r.id);
+  if (eerste) S.stats = { eten: 80, energie: 85, schoon: 85, blij: 75, gezond: 95 };
+  SND.yip(); go('thuis').then(() => msg('Welkom thuis, ' + r.naam + '!'));
+}
+$('dock').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return; audio(); SND.klik();
+  if (mikken && !b.dataset.a) { mikken(null); }
+  if (b.id === 'tab-zorg' || b.id === 'tab-truc') { tab = b.id === 'tab-zorg' ? 'zorg' : 'truc'; teken(); }
+  else if (b.dataset.p) go(b.dataset.p);
+  else if (b.dataset.k) kies(keuze + +b.dataset.k);
+  else if (b.dataset.adopt) adopteer();
+  else if (b.dataset.a) { if (mikken) { mikken(null); return; } doe(ACT[S.plek][+b.dataset.a][3]); }
+  else if (b.dataset.t) { const [k, l, d] = TRUCS.find(x => x[0] === b.dataset.t); doe(() => truc(k, l, d)); }
+});
+$('mute').addEventListener('click', () => { audio(); S.geluid = !S.geluid; updStats(); if (S.geluid) SND.yip(); });
+$('naam').addEventListener('input', e => { S.naam = e.target.value.trim(); });
+
+const START = { thuis: [0, 1], park: [0, 2], speeltuin: [0, 1.5], dierenarts: [0, 0.6], asiel: [0, 0] };
+async function go(k, eerste) {
+  if (!places[k]) k = 'thuis';
+  if (!S.ras) k = 'asiel';
+  if (busy && !eerste) { msg('Even wachten...'); return; }
+  busy = true;
+  if (!eerste) { $('fade').style.opacity = 1; await wacht(0.35); }
+  const P = places[k];
+  for (const p in places) places[p].g.visible = p === k;
+  scene.background = new THREE.Color(P.bg); scene.fog = P.dichtbij ? null : new THREE.Fog(P.bg, 30, 110);
+  hemi.color.set(P.dichtbij ? 0xfff4e6 : 0xffffff); hemi.groundColor.set(P.dichtbij ? 0xb8a080 : 0x7ea860);
+  ctl.maxDistance = P.dichtbij ? 9 : 15; ctl.minAzimuthAngle = P.dichtbij ? -0.75 : -Infinity; ctl.maxAzimuthAngle = P.dichtbij ? 0.75 : Infinity;
+  S.plek = k; mover = null; anim = null; autoId++; rennen = false; slaapt = false; bal.visible = false; carry = false; mikRing.visible = false;
+  D.root.visible = k !== 'asiel';
+  const [x, z] = START[k]; D.root.position.set(x, 0, z); D.root.rotation.y = 0; targetYaw = 0;
+  const smal = stage.clientWidth < 700;
+  if (k === 'asiel') { if (S.ras) keuze = Math.max(0, RASSEN.findIndex(r => r.id === S.ras)); const hx = asielHonden[keuze].x; cam.position.set(hx, 2.2, smal ? 4.6 : 3.6); ctl.target.set(hx, 0.8, -2.75); }
+  else { cam.position.set(0, 2.6, z + (smal ? 7.5 : 6.3)); ctl.target.set(0, smal ? 0.3 : 0.6, z); }
+  ctl.update();
+  teken(); $('fade').style.opacity = 0; busy = false; idle = 0;
+  if (!eerste && k !== 'asiel') msg({ thuis: 'Weer thuis!', park: 'Naar het park!', speeltuin: 'Op naar de hondenspeeltuin!', dierenarts: 'Bij de dierenarts.' }[k]);
+  if (k === 'asiel') msg(S.ras ? 'Welkom in het asiel.' : 'Welkom in het asiel! Welke hond wil je adopteren?');
+}
+
+/* ---------- klikken: aaien, kiezen, mikken ---------- */
+const mikRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 36), new THREE.MeshBasicMaterial({ color: '#ff6b57', transparent: true, opacity: 0.9, depthTest: false }));
+mikRing.rotation.x = -Math.PI / 2; mikRing.position.y = 0.03; mikRing.visible = false; mikRing.renderOrder = 5; scene.add(mikRing);
+const ray = new THREE.Raycaster(), mp = new THREE.Vector2(), grond = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), GP = new THREE.Vector3(); let down = null;
+function straal(e) { const r = canvas.getBoundingClientRect(); mp.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mp, cam); }
+canvas.addEventListener('pointerdown', e => { audio(); down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointermove', e => { if (!mikken) return; straal(e); if (ray.ray.intersectPlane(grond, GP)) { const p = duwUit({ x: GP.x, z: GP.z }); mikRing.position.set(p.x, 0.03, p.z); } });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) { down = null; return; } down = null;
+  straal(e);
+  if (mikken) { if (ray.ray.intersectPlane(grond, GP)) { mikken({ x: GP.x, z: GP.z }); } return; }
+  if (S.plek === 'asiel') { const i = asielHonden.findIndex(h => ray.intersectObject(h.d.root, true).length); if (i >= 0) kies(i); return; }
+  if (ray.intersectObject(D.root, true).length) { if (!busy) doe(knuffel); return; }
+  if (!busy && ray.ray.intersectPlane(grond, GP)) { idle = 0; autoId++; anim = null; rennen = false; slaapt = false; loop({ x: GP.x, z: GP.z }, 2.8).then(() => { idle = 0; }); }
+});
+
+/* ---------- de hond doet zelf dingen ---------- */
+let autoId = 0, volgendeIdle = 2;
+const GEB = { thuis: [-5, 5, -2, 3.5], park: [-8, 8, -8, 6], speeltuin: [-5, 5, -0.2, 4], dierenarts: [-2, 3, 0, 2.5] };
+const rndPunt = () => { const B = GEB[S.plek]; return duwUit({ x: rnd(B[0], B[1]), z: rnd(B[2], B[3]) }); };
+async function kijkRond(ok) { for (let i = 0; i < 3 && ok(); i++) { targetYaw += rnd(-1.4, 1.4); await wacht(rnd(0.6, 1.2)); } }
+const autoPlay = (n, d) => { const pr = play(n, d); anim.auto = true; return pr; };
+async function zoomies(ok) { rennen = true; SND.yip(); for (let i = 0; i < 5 && ok(); i++) await loop(rndPunt(), 4.6); rennen = false; if (ok()) { SND.hijg(); await autoPlay('blij', 1); } add('blij', 3); add('energie', -2); }
+async function speelbal(ok) {
+  const b = spots.speelbal;
+  for (let i = 0; i < 3 && ok(); i++) {
+    const dx = D.root.position.x - b.position.x, dz = D.root.position.z - b.position.z, l = Math.hypot(dx, dz) || 1;
+    await loop({ x: b.position.x + dx / l * 0.5, z: b.position.z + dz / l * 0.5 }, 3.2); if (!ok()) return;
+    await kijk(b.position.x, b.position.z); if (!ok()) return;
+    const van = b.position.clone(), naar = duwUit({ x: van.x - dx / l * rnd(1.5, 3), z: van.z - dz / l * rnd(1.5, 3) });
+    SND.stuiter(); if (Math.random() < 0.5) SND.yip();
+    await tween(0.8, q => { const e = 1 - (1 - q) * (1 - q); b.position.set(van.x + (naar.x - van.x) * e, 0.16, van.z + (naar.z - van.z) * e); b.rotation.x += 0.2; });
+  }
+  add('blij', 4); add('energie', -1);
+}
+const AUTO = {
+  thuis: [
+    [4, async ok => { await loop(rndPunt(), rnd(1.3, 2)); if (ok()) await kijkRond(ok); }],
+    [3, speelbal],
+    [2, async ok => { await loop({ x: rnd(-1.4, 1.4), z: rnd(0.2, 1.8) }, 1.6); if (ok()) await autoPlay('liggen', rnd(3, 6)); }],
+    [1, async ok => { await autoPlay('krabben', 1.6); }],
+    [1, async ok => { SND.yip(); await autoPlay('jaag', 2.2); }],
+    [1, async ok => { await kijkCam(); if (ok()) { SND.yip(); await autoPlay('buig', 1.5); } }],
+    [1, async ok => { await autoPlay('rol', 1.8); }],
+    [1, async ok => { await kijkCam(); if (ok()) await autoPlay('zit', rnd(2, 4)); }]
+  ],
+  park: [
+    [4, async ok => { await loop(rndPunt(), rnd(1.5, 2.4)); if (ok()) { SND.snuif(); await autoPlay('snuffel', 1.5); } }],
+    [3, async ok => { const [x, z] = spots.bloemen[Math.floor(Math.random() * spots.bloemen.length)] || [2, -2]; await loop({ x: x - 0.55, z: z - 0.55 }); if (!ok()) return; await kijk(x, z); SND.snuif(); await autoPlay('snuffel', 2.2); }],
+    [2, zoomies],
+    [1, async ok => { await loop({ x: 2.3, z: 2.5 }); if (!ok()) return; await kijk(5, 2.5); SND.slurp(1.5); await autoPlay('eten', 1.8); add('eten', 3); }],
+    [1, async ok => { await autoPlay('rol', 1.8); add('schoon', -3); add('blij', 2); }],
+    [1, async ok => { targetYaw += rnd(-2, 2); await wacht(0.4); SND.blaf(2); await autoPlay('blaf', 1.2); }],
+    [1, async ok => { await autoPlay('liggen', rnd(3, 5)); }]
+  ],
+  speeltuin: [
+    [3, async ok => { const v = vriend.root.position; await loop({ x: v.x + 0.9, z: v.z }, 3.5); if (!ok()) return; await kijk(v.x, v.z); vriend.doel.copy(v); SND.yip(); await autoPlay('buig', 1.2); if (ok()) { await autoPlay('blij', 1.2); add('blij', 4); } }],
+    [2, zoomies],
+    [1, async ok => { await loop({ x: -4.3, z: -0.2 }); if (!ok()) return; await loop({ x: -4.3, z: -1.5 }); if (!ok()) return; await kijk(0, -1.5); await moveTo({ x: -1.7, z: -1.5, jump: 1 }, 3.4); if (ok()) await loop(rndPunt()); }],
+    [2, async ok => { await loop(rndPunt(), 1.8); if (ok()) { SND.snuif(); await autoPlay('snuffel', 1.6); } }],
+    [1, async ok => { await autoPlay('liggen', rnd(3, 5)); }]
+  ],
+  dierenarts: [
+    [3, async ok => { await kijkCam(); if (ok()) await autoPlay('zit', rnd(3, 5)); }],
+    [2, async ok => { await autoPlay('liggen', rnd(3, 5)); }],
+    [2, async ok => { await kijkRond(ok); }],
+    [1, async ok => { await loop(rndPunt(), 1.3); }],
+    [1, async ok => { SND.jank(); await autoPlay('verdrietig', 1.6); }]
+  ]
+};
+async function autoGedrag() {
+  const id = ++autoId, ok = () => id === autoId && !busy && !handLoop;
+  try {
+    const st = S.stats;
+    if (S.plek === 'thuis' && st.energie < 30 && Math.random() < 0.6) {
+      await loop({ x: -4.2, z: 0.5 }); if (!ok()) return; await kijk(-4.2, -1); await moveTo({ x: -4.2, z: -1, jump: 0.45 }, 2); if (!ok()) return;
+      SND.geeuw(); slaapt = true; let z = 1; const duur = 7;
+      tween(duur, q => { if (id !== autoId) return; add('energie', 0.15); if (q * duur > z) { z += 2.2; SND.snurk(); } });
+      await autoPlay('slapen', duur); slaapt = false; if (ok()) await moveTo({ x: -4.2, z: 0.5, jump: 0.45 }, 2); return;
+    }
+    if (S.plek === 'thuis' && st.eten < 35 && Math.random() < 0.6) {
+      await loop({ x: -2.2, z: 2.0 }); if (!ok()) return; await kijk(-2.2, 2.8); SND.snuif(); await autoPlay('snuffel', 1.5); if (!ok()) return;
+      await kijkCam(); SND.jank(); await autoPlay('zit', 2.5); return;
+    }
+    const L = AUTO[S.plek]; if (!L) return;
+    let r = Math.random() * L.reduce((a, x) => a + x[0], 0);
+    for (const [w, f] of L) { r -= w; if (r <= 0) { await f(ok); break; } }
+  } catch (e) { console.error(e); }
+  finally { if (id === autoId) { rennen = false; slaapt = false; } }
+}
+
+/* ---------- toetsenbord en controller ---------- */
+const camV = { x: 0, y: 0 }; let padTest = [], handLoop = false, padPrev = [], padFocus = 0, padAan = false, navT = 0;
+const keys = {};
+function camRichting() { const f = new THREE.Vector3().subVectors(ctl.target, cam.position); f.y = 0; f.normalize(); return { f, r: new THREE.Vector3(-f.z, 0, f.x) }; }
+function wisselPlek(d) { if (busy || !S.ras) return; const l = PLEKKEN.map(p => p[0]), i = l.indexOf(S.plek); go(l[(i + d + l.length) % l.length]); }
+function hulp(open) { $('hulp').hidden = open === undefined ? !$('hulp').hidden : !open; omkTeken(); if (!$('hulp').hidden) $('hulpDicht').focus(); }
+$('hulpKnop').addEventListener('click', () => hulp(true));
+const omkTeken = () => { $('omX').classList.toggle('aan', S.omX); $('omY').classList.toggle('aan', S.omY); $('omX').setAttribute('aria-pressed', S.omX); $('omY').setAttribute('aria-pressed', S.omY); };
+$('omX').addEventListener('click', () => { S.omX = !S.omX; omkTeken(); }); $('omY').addEventListener('click', () => { S.omY = !S.omY; omkTeken(); }); $('hulpDicht').addEventListener('click', () => hulp(false));
+function gooiRing() { if (mikken) mikken({ x: mikRing.position.x, z: mikRing.position.z }); }
+function wisselTab() { if (S.plek !== 'asiel') { tab = tab === 'zorg' ? 'truc' : 'zorg'; teken(); } }
+function blafNu() { if (!busy && S.plek !== 'asiel') doe(async () => { await kijkCam(); SND.blaf(2); await play('blaf', 1.2); }); }
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input')) return;
+  const k = e.key.toLowerCase(); keys[k] = true; audio(); padAan = false;
+  if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+  if (!$('hulp').hidden) { if (k === 'escape' || k === 'enter' || k === ' ') hulp(false); return; }
+  if (S.plek === 'asiel') {
+    if (k === 'arrowleft' || k === 'a') kies(keuze - 1);
+    else if (k === 'arrowright' || k === 'd') kies(keuze + 1);
+    else if ((k === 'enter' || k === ' ') && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) $('knoppen').querySelector('.adopteer:not([disabled])')?.click();
+    else if (k === 'q' || k === 'e') wisselPlek(k === 'e' ? 1 : -1);
+    return;
+  }
+  if (/^[1-9]$/.test(k)) $('knoppen').querySelectorAll('button')[+k - 1]?.click();
+  else if (k === 'q' || k === 'e') wisselPlek(k === 'e' ? 1 : -1);
+  else if (k === 't') wisselTab();
+  else if (k === 'b') blafNu();
+  else if (k === 'escape') { if (mikken) mikken(null); }
+  else if (k === ' ') { if (mikken) gooiRing(); else if (!busy) doe(knuffel); }
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+addEventListener('gamepadconnected', e => { padAan = true; msg((/nintendo|pro controller|joy-con|057e/i.test(e.gamepad.id) ? 'Nintendo-controller' : 'Controller') + ' verbonden! Druk op + of Start voor uitleg.'); });
+const dz = v => Math.abs(v) < 0.2 ? 0 : v;
+function leesPad(dt) {
+  const gps = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(g => g && g.connected);
+  if (!gps.length) return { x: 0, y: 0, rx: 0, ry: 0 };
+  const b = [], ax = [0, 0, 0, 0]; padTest = [];
+  for (const gp of gps) {
+    const bb = gp.buttons.map(x => x.pressed), axs = gp.axes.slice(0, 4).map(dz);
+    if (gp.mapping !== 'standard') {
+      const hi = gp.axes.findIndex((v, i) => i >= 2 && (Math.abs(v) > 1.05 || i === 9));
+      let hx = 0, hy = 0; const hv = hi >= 0 ? gp.axes[hi] : 9;
+      if (Math.abs(hv) <= 1.01) { const r = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]][Math.round((hv + 1) / (2 / 7)) % 8]; hx = r[0]; hy = r[1]; }
+      if (hx || hy) { if (/joy-con \(r\)|product: 2007/i.test(gp.id)) { axs[2] = hx; axs[3] = hy; } else { axs[0] = hx; axs[1] = hy; } }
+      if (hi >= 0 && hi < 4) axs[hi] = 0;
+    }
+    const losL = /joy-con \(l\)|product: 2006/i.test(gp.id), losR = /joy-con \(r\)|product: 2007/i.test(gp.id);
+    if (losL) { for (let k = 0; k < 4; k++) { bb[12 + k] = bb[12 + k] || bb[k]; bb[k] = false; } }
+    else if (losR) { axs[2] = axs[2] || axs[0]; axs[3] = axs[3] || axs[1]; axs[0] = axs[1] = 0; }
+    if (!losL && /nintendo|pro controller|joy-con|057e/i.test(gp.id)) { [bb[0], bb[1]] = [bb[1], bb[0]]; [bb[2], bb[3]] = [bb[3], bb[2]]; }
+    bb.forEach((v, i) => { b[i] = b[i] || v; });
+    axs.forEach((v, i) => { if (Math.abs(v) > Math.abs(ax[i])) ax[i] = v; });
+    padTest.push(gp.id.replace(/\s*\((standard|vendor|usb).*$/i, '').slice(0, 40) + ' · knop: ' + (gp.buttons.map((x, i) => x.pressed ? i : null).filter(x => x !== null).join(', ') || '-') + ' · stick: ' + (gp.axes.map((v, i) => Math.abs(v) > 0.2 && Math.abs(v) < 1.05 ? i + '=' + v.toFixed(1) : null).filter(Boolean).join(' ') || '-'));
+  }
+  const druk = i => b[i] && !padPrev[i];
+  if (b.some(x => x) || ax.some(x => x)) { if (!padAan) padAan = true; audio(); }
+  if (!$('hulp').hidden) { $('padtest').textContent = padTest.join('  |  '); if (druk(9)) hulp(false); padPrev = b; return { x: 0, y: 0, rx: 0, ry: 0 }; }
+  if (druk(9) || druk(8)) hulp(true);
+  if (druk(4)) wisselPlek(-1); if (druk(5)) wisselPlek(1);
+  if (S.plek === 'asiel') {
+    navT -= dt; const h = b[14] ? -1 : b[15] ? 1 : Math.abs(ax[0]) > 0.6 ? Math.sign(ax[0]) : 0;
+    if (h && navT <= 0) { kies(keuze + h); navT = 0.35; } if (!h) navT = 0;
+    if (druk(0)) $('knoppen').querySelector('.adopteer:not([disabled])')?.click();
+  } else {
+    const kn = [...$('knoppen').querySelectorAll('button:not([disabled])')];
+    if (druk(14) || druk(12) || druk(6)) padFocus--; if (druk(15) || druk(13) || druk(7)) padFocus++;
+    if (kn.length) padFocus = (padFocus + kn.length) % kn.length;
+    if (druk(0)) { if (mikken) gooiRing(); else kn[padFocus]?.click(); }
+    if (druk(1)) { if (mikken) mikken(null); else if (!busy) doe(knuffel); }
+    if (druk(2)) wisselTab();
+    if (druk(3)) blafNu();
+  }
+  padPrev = b;
+  return { x: ax[0] || 0, y: ax[1] || 0, rx: ax[2] || 0, ry: ax[3] || 0 };
+}
+function besturing(dt) {
+  const pad = leesPad(dt);
+  [...$('knoppen').querySelectorAll('button')].forEach((k, i) => k.classList.toggle('padfocus', padAan && S.plek !== 'asiel' && i === padFocus));
+  camV.x += ((S.omX ? -1 : 1) * pad.rx * 1.9 - camV.x) * Math.min(1, dt * 10);
+  camV.y += ((S.omY ? -1 : 1) * pad.ry * 1.2 - camV.y) * Math.min(1, dt * 10);
+  if (Math.abs(camV.x) > 0.01 || Math.abs(camV.y) > 0.01) {
+    const sph = new THREE.Spherical().setFromVector3(cam.position.clone().sub(ctl.target));
+    sph.theta += camV.x * dt;
+    if (ctl.minAzimuthAngle > -Infinity) sph.theta = Math.max(ctl.minAzimuthAngle, Math.min(ctl.maxAzimuthAngle, sph.theta));
+    sph.phi = Math.max(ctl.minPolarAngle, Math.min(ctl.maxPolarAngle, sph.phi - camV.y * dt));
+    cam.position.copy(ctl.target).add(new THREE.Vector3().setFromSpherical(sph));
+  }
+  let ix = pad.x, iz = -pad.y;
+  if (keys.w || keys.arrowup) iz += 1; if (keys.s || keys.arrowdown) iz -= 1;
+  if (keys.a || keys.arrowleft) ix -= 1; if (keys.d || keys.arrowright) ix += 1;
+  const m = Math.hypot(ix, iz); handLoop = false;
+  if (m < 0.15 || S.plek === 'asiel' || !$('hulp').hidden) return;
+  if (m > 1) { ix /= m; iz /= m; }
+  const { f, r } = camRichting(), v = r.multiplyScalar(ix).add(f.multiplyScalar(iz));
+  if (mikken) { const p = duwUit({ x: mikRing.position.x + v.x * 7 * dt, z: mikRing.position.z + v.z * 7 * dt }); mikRing.position.set(p.x, 0.03, p.z); return; }
+  if (busy) return;
+  mover = null; idle = 0; handLoop = true; if (anim && anim.auto) anim = null; autoId++; slaapt = false; rennen = false;
+  const p = duwUit({ x: D.root.position.x + v.x * 3 * dt, z: D.root.position.z + v.z * 3 * dt });
+  D.root.position.set(p.x, 0, p.z); targetYaw = Math.atan2(v.x, v.z);
+}
+
+/* ---------- hoofdlus ---------- */
+const clock = new THREE.Clock(); let waarschuw = 0, bewaar = 0;
+const camT = new THREE.Vector3(), delta = new THREE.Vector3();
+function bewaarNu() { try { localStorage.setItem('hondspel3', JSON.stringify(S)); } catch (e) {} }
+function asielLus(dt, t) {
+  asielHonden.forEach((h, i) => {
+    const sel = i === keuze, d = h.d, e = sel ? 0 : 1;
+    h.ring.material.opacity += ((sel ? 0.9 : 0) - h.ring.material.opacity) * Math.min(1, dt * 8);
+    h.sprong = (h.sprong ?? 9) + dt;
+    d.inner.position.y = 0.55 - 0.14 * e + (h.sprong < 0.5 ? Math.sin(h.sprong / 0.5 * Math.PI) * 0.25 : 0);
+    d.inner.rotation.x = -0.5 * e;
+    d.legs.forEach((l, j) => l.rotation.x = e * (j < 2 ? 0.5 : -1.2));
+    d.head.rotation.set(0.25 * e + Math.sin(t * 0.8 + i) * 0.08, Math.sin(t * 0.6 + i * 2) * 0.3, sel ? Math.sin(t * 2) * 0.12 : 0);
+    d.tail.rotation.set(-0.3, Math.sin(t * (sel ? 20 : 6) + i) * (sel ? 0.7 : 0.4), 0);
+    const blink = ((t + i * 0.7) % 4) < 0.12 ? 0.1 : 1; d.eyes.forEach(o => o.scale.y = blink);
+  });
+  camT.set(asielHonden[keuze].x, ctl.target.y, ctl.target.z);
+}
+function stap(dt, t) {
+  for (let i = tweens.length - 1; i >= 0; i--) { const w = tweens[i]; w.t += dt; const q = Math.min(1, w.t / w.dur); w.fn(q); if (q >= 1) { tweens.splice(i, 1); w.res(); } }
+  besturing(dt);
+  if (S.plek === 'asiel') { asielLus(dt, t); }
+  else {
+    if (mover) {
+      const m = mover; m.t += dt; const q = Math.min(1, m.t / m.dur);
+      D.root.position.lerpVectors(m.from, m.to, q); if (m.jump) D.root.position.y += Math.sin(Math.PI * q) * m.jump;
+      if (q >= 1) { mover = null; m.res(); }
+    }
+    if (anim) { anim.t += dt; if (anim.t >= anim.dur) { const r = anim.res; anim = null; r(); } }
+    D.root.rotation.y = lerpAng(D.root.rotation.y, targetYaw, 1 - Math.exp(-dt * 10));
+    pose(dt, t);
+    if (carry) D.mouth.getWorldPosition(bal.position);
+    if (mikRing.visible) mikRing.scale.setScalar(1 + Math.sin(t * 6) * 0.08);
+
+    if (S.plek === 'speeltuin' && !samen) {
+      const v = vriend, p = v.root.position; const d = v.doel.clone().sub(p); d.y = 0; const l = d.length();
+      if (l < 0.1) { if (Math.random() < 0.01) v.doel.set(rnd(-4, 4), 0, rnd(0.6, 3.5)); }
+      else { p.addScaledVector(d.normalize(), Math.min(l, 1.8 * dt)); v.root.rotation.y = lerpAng(v.root.rotation.y, Math.atan2(d.x, d.z), 0.2); }
+      const ax = p.x - D.root.position.x, az = p.z - D.root.position.z, ad = Math.hypot(ax, az);
+      if (ad < 1 && ad > 0.001) { p.x += ax / ad * (1 - ad); p.z += az / ad * (1 - ad); v.doel.copy(p); }
+      const sw = l >= 0.1 ? Math.sin(t * 14) * 0.7 : 0; v.legs[0].rotation.x = sw; v.legs[1].rotation.x = -sw; v.legs[2].rotation.x = -sw; v.legs[3].rotation.x = sw; v.tail.rotation.y = Math.sin(t * 10) * 0.5;
+    } else if (samen) { const sw = Math.sin(t * 14) * 0.7; vriend.legs.forEach((g, i) => g.rotation.x = (i === 0 || i === 3) ? sw : -sw); }
+
+    const st = S.stats;
+    add('eten', -0.33 * dt); if (!slaapt) add('energie', -0.17 * dt); add('schoon', -0.1 * dt); add('blij', -0.2 * dt);
+    if (st.eten < 20 || st.schoon < 15) add('gezond', -0.3 * dt); else if (st.eten > 50 && st.schoon > 50 && st.blij > 50) add('gezond', 0.06 * dt);
+
+    if (!busy && !mover && !anim && !handLoop && !slaapt) { idle += dt; if (idle > volgendeIdle) { idle = 0; volgendeIdle = rnd(1.2, 3.5); autoGedrag(); } }
+    waarschuw += dt;
+    if (waarschuw > 12) {
+      waarschuw = 0;
+      const laag = STATS.map(([k]) => k).filter(k => st[k] < 25).sort((a, b) => st[a] - st[b])[0];
+      if (laag && !slaapt) {
+        ({ eten: () => SND.jank(), energie: () => SND.geeuw(), schoon: () => SND.snuif(), blij: () => SND.blaf(2), gezond: () => { SND.jank(); emote('traan'); } })[laag]();
+        msg(N() + ' ' + { eten: 'heeft honger!', energie: 'is moe. Breng hem naar zijn mand.', schoon: 'is vies. Tijd voor bad!', blij: 'verveelt zich. Speel met hem!', gezond: 'voelt zich niet lekker. Ga naar de dierenarts!' }[laag]);
+      }
+    }
+    if (!places[S.plek].dichtbij && Math.random() < dt * 0.2) SND.vogel();
+    camT.set(D.root.position.x, ctl.target.y, D.root.position.z);
+  }
+  for (let i = sprites.length - 1; i >= 0; i--) { const s = sprites[i]; s.t += dt; s.s.position.y += dt * 0.45; s.s.material.opacity = 1 - Math.max(0, (s.t - 1) / (s.life - 1)); if (s.t >= s.life) { scene.remove(s.s); s.s.material.dispose(); sprites.splice(i, 1); } }
+  for (let i = deeltjes.length - 1; i >= 0; i--) { const p = deeltjes[i]; p.t += dt; if (p.val) p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.material.opacity = 1 - p.t / p.life; if (p.t >= p.life) { scene.remove(p.m); p.m.material.dispose(); deeltjes.splice(i, 1); } }
+  bewaar += dt; if (bewaar > 1) { bewaar = 0; updStats(); bewaarNu(); }
+
+  delta.copy(camT).sub(ctl.target).multiplyScalar(1 - Math.exp(-dt * 2.5)); delta.y = 0;
+  ctl.target.add(delta); cam.position.add(delta);
+  ctl.update(); R.render(scene, cam);
+}
+const clockLus = () => { requestAnimationFrame(clockLus); const dt = Math.min(clock.getDelta(), 0.05); stap(dt, clock.elapsedTime); };
+
+function start(d) {
+  let s = d && d.stats ? d : null;
+  if (!s) try { s = JSON.parse(localStorage.getItem('hondspel3')); } catch (e) {}
+  if (s && s.stats) { Object.assign(S.stats, s.stats); S.naam = s.naam ?? S.naam; S.sterren = s.sterren | 0; S.trucs = s.trucs || {}; S.plek = s.plek || 'thuis'; S.ras = s.ras || null; S.geluid = s.geluid !== false; S.omX = !!s.omX; S.omY = !!s.omY; }
+  $('naam').value = S.ras ? S.naam : '';
+  zetHond(S.ras || 'buttons');
+  window.claude?.hot?.snapshot?.(() => S);
+  maakTex(); tekenStats(); resize(); go(S.ras ? S.plek : 'asiel', true);
+  $('laden').style.display = 'none';
+  setTimeout(() => $('tip').style.opacity = 0, 8000);
+  clockLus();
+}
+const boot = () => window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(boot, boot);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
