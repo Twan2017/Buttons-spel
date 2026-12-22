@@ -308,10 +308,12 @@ function maakHond(o) {
     const rand = mesh(new THREE.TorusGeometry(0.235, 0.04, 10, 32), trui, 0, -0.04, 0); rand.rotation.x = Math.PI / 2; pet.add(rand);
     pet.add(bol(0.045, trui, 0, 0.14, 0)); head.add(pet);
   }
-  const kaak = new THREE.Group(); kaak.position.set(0, -0.125, 0.12); head.add(kaak);
-  kaak.add(bol(1, vacht, 0, -0.012, snuitVoor * 0.42, 0.072, 0.028, snuitVoor * 0.42)); kaak.add(bol(1, M('#b0505e', { roughness: 0.6 }), 0, 0.012, snuitVoor * 0.42, 0.055, 0.012, snuitVoor * 0.36));
-  const mouth = new THREE.Object3D(); mouth.position.set(0, -0.19, snuitVoor + 0.01); head.add(mouth);
-  const tong = bol(1, M('#ff7f8f', { roughness: 0.5 }), 0, -0.13, snuitVoor - 0.07, 0.045, 0.015, 0.07); tong.visible = false; head.add(tong);
+  const kz = 0.12, kl = (snuitVoor - 0.035 - kz) / 2;
+  const kaak = new THREE.Group(); kaak.position.set(0, -0.1, kz); head.add(kaak);
+  kaak.add(bol(1, vacht, 0, -0.035, kl, 0.068, 0.03, kl + 0.012));
+  kaak.add(bol(1, M('#9c3f4d', { roughness: 0.7 }), 0, -0.008, kl, 0.05, 0.008, kl * 0.85));
+  const tong = bol(1, M('#ff8597', { roughness: 0.45 }), 0, -0.002, kl + 0.035, 0.042, 0.012, kl * 0.85); tong.visible = false; kaak.add(tong);
+  const mouth = new THREE.Object3D(); mouth.position.set(0, -0.215, snuitVoor - 0.075); head.add(mouth);
   // poten
   const legs = [[-0.17, 0.3, 1], [0.17, 0.3, 1], [-0.17, -0.32, 0], [0.17, -0.32, 0]].map(([x, z, voor]) => {
     const g = new THREE.Group(); g.position.set(x, 0.12, z); const mouw = voor && o.trui;
@@ -567,7 +569,7 @@ function pose(dt, t) {
     const a = anim, p = a.t / a.dur, e = Math.max(0, Math.min(1, a.t / 0.25, (a.dur - a.t) / 0.25));
     const zit = () => { P.irx = -0.5 * e; P.iy = -0.14 * e; P.L = [0.5 * e, 0.5 * e, -1.2 * e, -1.2 * e]; P.hrx = 0.25 * e; };
     switch (a.name) {
-      case 'bukken': P.irx = 0.42 * e; P.iy = -0.1 * e; P.hrx = 1.0 * e; P.hry = 0; P.L = [0.55 * e, 0.55 * e, -0.25 * e, -0.25 * e]; P.tw = 14; P.kaak = 0.55; break;
+      case 'bukken': P.irx = 0.42 * e; P.iy = -0.1 * e; P.hrx = 1.0 * e; P.hry = 0; P.L = [0.55 * e, 0.55 * e, -0.25 * e, -0.25 * e]; P.tw = 14; P.kaak = 0.42; break;
       case 'eten': P.irx = 0.3 * e; P.hrx = 0.7 * e + Math.sin(t * 14) * 0.08 * e; P.L = [0.3 * e, 0.3 * e, 0, 0]; P.tw = 10; break;
       case 'zit': case 'controle': zit(); break;
       case 'pootje': zit(); if (p > 0.25 && p < 0.85) P.L[1] = -1.3 + Math.sin(t * 10) * 0.2; break;
@@ -613,7 +615,7 @@ function pose(dt, t) {
   D.eyes.forEach(e => e.scale.y = Math.min(cur.eye, blink));
   D.tail.rotation.set(-0.3, Math.sin(t * P.tw) * cur.ta, 0);
   D.tong.visible = P.tong && !vast;
-  cur.kaak = (cur.kaak || 0) + ((P.kaak !== undefined ? P.kaak : vast ? 0.42 : P.tong ? 0.28 : 0.04) - (cur.kaak || 0)) * k; D.kaak.rotation.x = cur.kaak;
+  cur.kaak = (cur.kaak || 0) + ((P.kaak !== undefined ? P.kaak : vast ? 0.3 : P.tong ? 0.2 : 0) - (cur.kaak || 0)) * k; D.kaak.rotation.x = cur.kaak;
   D.vlek.forEach(v => v.visible = S.stats.schoon < 35);
 }
 
