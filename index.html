@@ -72,7 +72,16 @@ svg{display:block}
 .seg button{background:transparent;min-height:40px;padding:6px 14px;border-radius:10px;display:flex;gap:7px;align-items:center;white-space:nowrap;color:var(--sub)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px #0b1d2c1f}
 .seg button.on svg{color:var(--acc)}
-#knoppen{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scroll-snap-type:x proximity}
+#knoppen{display:flex;gap:8px;overflow-x:auto;padding:4px 2px;scrollbar-width:none;scroll-behavior:smooth;cursor:grab}
+#knoppen::-webkit-scrollbar{display:none}
+#knoppen.sleep{scroll-behavior:auto;cursor:grabbing}
+.balk{position:relative}
+.balk .schuif{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:0 4px 14px #0b1d2c33;z-index:2;opacity:0;pointer-events:none;transition:opacity .2s}
+.balk .schuif.aan{opacity:1;pointer-events:auto}
+.balk .links{left:-6px}.balk .rechts{right:-6px}
+.balk.rand-l #knoppen{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px);mask-image:linear-gradient(90deg,transparent,#000 48px)}
+.balk.rand-r #knoppen{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 48px),transparent)}
+.balk.rand-l.rand-r #knoppen{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
 #knoppen button{flex:none;width:96px;min-height:78px;border-radius:16px;display:grid;justify-items:center;align-content:center;gap:5px;padding:8px 6px;background:var(--soft);transition:transform .15s,background .15s;scroll-snap-align:start}
 #knoppen button:hover{transform:translateY(-2px)}
 #knoppen button .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff}
@@ -123,7 +132,7 @@ svg{display:block}
       <nav class="seg" id="plekken" aria-label="Plekken"></nav>
       <div class="seg" id="tabs" role="tablist"><button id="tab-zorg" class="on" role="tab">Verzorgen</button><button id="tab-truc" role="tab">Trucjes</button></div>
     </div>
-    <div id="knoppen"></div>
+    <div class="balk" id="balk"><button class="schuif links" id="schuifL" aria-label="Naar links schuiven"></button><div id="knoppen"></div><button class="schuif rechts" id="schuifR" aria-label="Naar rechts schuiven"></button></div>
   </div>
   <div id="fade"></div>
   <div id="laden">Op naar het asiel...</div>
@@ -975,6 +984,23 @@ async function autoGedrag() {
   finally { if (id === autoId) { rennen = false; slaapt = false; } }
 }
 
+/* ---------- knoppenbalk schuiven ---------- */
+{
+  const k = $('knoppen'), balk = $('balk');
+  $('schuifL').innerHTML = svg('links', 20); $('schuifR').innerHTML = svg('rechts', 20);
+  const pijlen = () => { const l = k.scrollLeft > 4, r = k.scrollLeft + k.clientWidth < k.scrollWidth - 4; $('schuifL').classList.toggle('aan', l); $('schuifR').classList.toggle('aan', r); balk.classList.toggle('rand-l', l); balk.classList.toggle('rand-r', r); };
+  k.addEventListener('scroll', pijlen, { passive: true });
+  new ResizeObserver(pijlen).observe(k); new MutationObserver(() => requestAnimationFrame(pijlen)).observe(k, { childList: true });
+  $('schuifL').addEventListener('click', () => k.scrollBy({ left: -k.clientWidth * 0.7 }));
+  $('schuifR').addEventListener('click', () => k.scrollBy({ left: k.clientWidth * 0.7 }));
+  k.addEventListener('wheel', e => { if (k.scrollWidth <= k.clientWidth) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); k.classList.add('sleep'); k.scrollLeft += d; k.classList.remove('sleep'); }, { passive: false });
+  let sx = null, sl = 0, gesleept = false;
+  k.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; sx = e.clientX; sl = k.scrollLeft; gesleept = false; });
+  addEventListener('pointermove', e => { if (sx === null) return; const d = e.clientX - sx; if (Math.abs(d) > 6) { gesleept = true; k.classList.add('sleep'); } if (gesleept) k.scrollLeft = sl - d; });
+  addEventListener('pointerup', () => { sx = null; k.classList.remove('sleep'); });
+  k.addEventListener('click', e => { if (gesleept) { e.stopPropagation(); e.preventDefault(); gesleept = false; } }, true);
+}
+
 /* ---------- toetsenbord en controller ---------- */
 const camV = { x: 0, y: 0 }; let padTest = [], handLoop = false, padPrev = [], padFocus = 0, padAan = false, navT = 0;
 const keys = {};
@@ -1043,7 +1069,7 @@ function leesPad(dt) {
   } else {
     const kn = [...$('knoppen').querySelectorAll('button:not([disabled])')];
     if (druk(14) || druk(12) || druk(6)) padFocus--; if (druk(15) || druk(13) || druk(7)) padFocus++;
-    if (kn.length) padFocus = (padFocus + kn.length) % kn.length;
+    if (kn.length) { const oud = padFocus; padFocus = (padFocus + kn.length) % kn.length; if (druk(14) || druk(12) || druk(6) || druk(15) || druk(13) || druk(7) || oud !== padFocus) kn[padFocus].scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' }); }
     if (druk(0)) { if (mikken) gooiRing(); else kn[padFocus]?.click(); }
     if (druk(1)) { if (mikken) mikken(null); else if (!busy) doe(knuffel); }
     if (druk(2)) wisselTab();
